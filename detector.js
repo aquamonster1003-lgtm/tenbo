@@ -42,9 +42,11 @@ async load(){
   if(!Array.isArray(c.labels)||!c.labels.length)throw new Error('model.json に labels がありません');
   D.cfg=Object.assign({size:640,conf:0.45,iou:0.5,format:'v8',file:'model.onnx'},c);
   D.ids=D.cfg.labels.map(l=>mapLabel(l,D.cfg.map));
+  const mr=await fetch('model/'+D.cfg.file);if(!mr.ok)throw new Error('model/'+D.cfg.file+' が見つかりません');
+  const mb=new Uint8Array(await mr.arrayBuffer());
   await loadScript('ort/ort.wasm.min.js');
-  ort.env.wasm.wasmPaths='ort/';ort.env.wasm.numThreads=1;
-  D.sess=await ort.InferenceSession.create('model/'+D.cfg.file,{executionProviders:['wasm']});
+  ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;ort.env.wasm.numThreads=1;
+  D.sess=await ort.InferenceSession.create(mb,{executionProviders:['wasm']});
   const S=D.cfg.size;D.cv=document.createElement('canvas');D.cv.width=D.cv.height=S;D.cx=D.cv.getContext('2d',{willReadFrequently:true});D.buf=new Float32Array(3*S*S);
   D.ready=true;return true
  }catch(e){D.err=e&&e.message?e.message:String(e);return false}},
