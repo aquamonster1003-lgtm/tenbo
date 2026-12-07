@@ -51,6 +51,9 @@ input:focus{outline:2px solid #ffd54a;outline-offset:1px}input::selection{backgr
 .err{color:#ffb4a8}
 .tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{padding:6px 3px;text-align:right;border-bottom:1px solid #2b6a52}.tb td:first-child,.tb th:first-child{text-align:left}
 .hs{background:#0b2a20;border:2px solid #ffd54a;border-radius:14px;padding:10px 8px;margin-top:10px;text-align:center}.hs-t{font-size:34px;font-weight:700;color:#ffd54a;line-height:1.2}.hs-y{font-size:16px;margin-top:6px;line-height:1.6}
+#cam{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cam.show{display:flex}#camv{position:relative;flex:1;min-height:0}#camv video,#camv canvas{position:absolute;inset:0;width:100%;height:100%}#camv video{object-fit:contain}
+#cs{padding:8px 12px;text-align:center;font-size:15px;min-height:44px}#cb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 12px}
 </style></head><body>
 <div id="app">
 <div class="cell" id="c2" style="grid-area:t"></div>
@@ -59,6 +62,7 @@ input:focus{outline:2px solid #ffd54a;outline-offset:1px}input::selection{backgr
 <div class="cell side" id="c1" style="grid-area:r"></div>
 <div class="cell" id="c0" style="grid-area:b"></div>
 </div>
+<div id="cam"><div id="camv"><video id="cv" playsinline muted></video><canvas id="co"></canvas></div><div id="cs"></div><div id="cb"><button data-m="camx">閉じる</button><button class="pri" data-m="camfill">いまの結果を入れる</button></div></div>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <script>
 const $=s=>document.querySelector(s),W4=['東','南','西','北'],KEY='tenbo1';
@@ -226,7 +230,7 @@ function rmTile(Q,s){const k=s[0],i=+s.slice(1);if(k==='t')Q.t.splice(i,1);else 
 function handUI(){const w=W,cx=w.ws[w.cur],Q=cx.hd,x={mode:w.mode,dealer:cx.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(cx.i-dealer()+4)%4},R=analyze(Q,x),need=13-3*Q.m.length,tsumo=w.mode==='t';
 const ch=(t,r)=>`<button class="${tcls(t)}" data-rm="${r}">${tinner(t)}</button>`,none='<span class="lg">未入力</span>';
 const mc=m=>{const a=m.k==='s'?[m.t,m.t+1,m.t+2]:Array(m.k==='p'?3:4).fill(m.t);return a.map(t=>`<span class="${tcls(t)}">${tinner(t)}</span>`).join('')};
-let h=`<h3>${esc(S.n[cx.i])}　${tsumo?'ツモ':'ロン'}の手牌</h3><p>手牌 ${Q.t.length}/${need}（タップで削除）</p><div>${Q.t.map((t,i)=>ch(t,'t'+i)).join('')||none}</div><p>和了牌</p><div>${Q.a!==null?ch(Q.a,'a'):none}</div>`;
+let h=`<h3>${esc(S.n[cx.i])}　${tsumo?'ツモ':'ロン'}の手牌</h3><button data-m="cam" style="width:100%;margin-top:4px">カメラで読み取る</button><p>手牌 ${Q.t.length}/${need}（タップで削除）</p><div>${Q.t.map((t,i)=>ch(t,'t'+i)).join('')||none}</div><p>和了牌</p><div>${Q.a!==null?ch(Q.a,'a'):none}</div>`;
 if(Q.m.length)h+='<p>鳴き</p><div>'+Q.m.map((m,i)=>`<button class="mg" data-rm="m${i}">${mc(m)}</button>`).join('')+'</div>';
 if(Q.di.length)h+='<p>ドラ表示牌</p><div>'+Q.di.map((t,i)=>ch(t,'d'+i)).join('')+'</div>';
 if(Q.ui.length)h+='<p>裏ドラ表示牌</p><div>'+Q.ui.map((t,i)=>ch(t,'u'+i)).join('')+'</div>';
@@ -240,6 +244,30 @@ h+=`<p>副露内の赤ドラ（手動調整）：${Q.ak}枚</p><div class="g c2"
 h+='<p>判定結果</p>';
 if(R.err)h+=`<div class="pv err">${R.err}</div>`;else h+=`<div class="hs"><div class="hs-t">${tot(R)}</div><div class="hs-y">${R.names.map(([n,v])=>`${n}　${v==='役満'?v:v+'翻'}`).join('<br>')}</div></div>`;
 h+=`<div class="g c2"><button data-m="hback">戻る</button><button class="pri" data-m="huse" ${R.err?'disabled':''}>この内容を使う</button></div>`;show(h)}
+// ---- カメラ読み取り（映像は保存せず、メモリ上で処理して捨てる）
+const CAM={on:false,stream:null,hist:[],res:[],demo:false},DEMO=[0,1,2,12,13,14,24,25,26,27,27,33,33,33];
+const camSay=t=>{$('#cs').textContent=t};
+const tlab=t=>{const n=nm(t);return(t>=34?'赤':'')+(n>=27?'東南西北白發中'[n-27]:(n%9+1)+'萬筒索'[Math.floor(n/9)])};
+function camStop(){CAM.on=false;if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;const v=$('#cv');if(v)v.srcObject=null;$('#cam').classList.remove('show')}
+function camDraw(r){const v=$('#cv'),c=$('#co'),w=c.clientWidth,h=c.clientHeight;c.width=w;c.height=h;const x=c.getContext('2d'),sc=Math.min(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*sc)/2,oy=(h-v.videoHeight*sc)/2;
+x.lineWidth=2;x.font='bold 16px sans-serif';x.fillStyle='#ffd54a';x.strokeStyle='#ffd54a';
+r.forEach(q=>{const b=q.box;x.strokeRect(ox+b[0]*sc,oy+b[1]*sc,(b[2]-b[0])*sc,(b[3]-b[1])*sc);x.fillText(tlab(q.id),ox+b[0]*sc,oy+b[1]*sc-4)})}
+function camFill(ids){const Q=W.ws[W.cur].hd,need=13-3*Q.m.length;camStop();ids=ids.slice(0,need+1);Q.t=ids.slice(0,need).sort((a,b)=>tkey(a)-tkey(b));Q.a=ids.length>need?ids[need]:null;Q.tg='t';handUI()}
+async function camLoop(){const D=window.TileDetector,v=$('#cv'),need=14-3*W.ws[W.cur].hd.m.length;
+while(CAM.on){if(v.videoWidth){let r;try{r=await D.detect(v)}catch(e){camSay('認識エラー：'+e.message);return}
+r.sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]);CAM.res=r;camDraw(r);
+const key=r.map(q=>q.id).join(',');CAM.hist.push(key);if(CAM.hist.length>3)CAM.hist.shift();
+camSay(`認識 ${r.length}/${need}枚（安定すると自動で入力します）`);
+if(r.length===need&&CAM.hist.length===3&&CAM.hist.every(k=>k===key)){camFill(r.map(q=>q.id));return}}
+await new Promise(q=>setTimeout(q,60))}}
+async function camOpen(){CAM.hist=[];CAM.res=[];CAM.demo=false;$('#cam').classList.add('show');camSay('カメラを起動しています…');
+try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=$('#cv');v.srcObject=CAM.stream;await v.play()}
+catch(e){camSay('カメラを使えませんでした（'+(e.name||'')+'）。ブラウザのカメラ許可を確認してください');return}
+CAM.on=true;
+if(!window.TileDetector)await new Promise(r=>{const q=document.createElement('script');q.src='detector.js';q.onload=r;q.onerror=r;document.head.appendChild(q)});
+const D=window.TileDetector;camSay('モデルを読み込み中…（初回のみ時間がかかります）');
+if(D&&await D.load()){camLoop()}else{CAM.demo=true;camSay('モデルが未設定です（'+(D?D.err:'detector.js なし')+'）。「いまの結果を入れる」でデモの手牌を入れられます')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&CAM.on)camStop()});
 // ---- イベント
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
 try{if(navigator.wakeLock&&!window._wl)navigator.wakeLock.request('screen').then(l=>window._wl=l).catch(()=>{})}catch(_){}
@@ -278,6 +306,9 @@ case'edit':editUI();break;
 case'ng':NG={g:S.g,o:S.o,kg:S.kg,tb:S.tb,u:S.u.slice(),rt:S.rt,lb:S.lb};ngUI();break;
 case'ngok':{syncNG();const c=NG,n=S.n;hide();commit(()=>{Object.assign(S,init(c.o,c.g,n,c))},'新しい対局');break}
 case'hand':{const x=W.ws[W.cur];if(!x.hd)x.hd=newHd(x.i);W.hv=true;$('#sheet').scrollTop=0;handUI();break}
+case'cam':camOpen();break;
+case'camx':camStop();break;
+case'camfill':if(W&&W.hv)camFill(CAM.demo?DEMO:CAM.res.map(q=>q.id));break;
 case'hback':W.hv=false;$('#sheet').scrollTop=0;winUI();break;
 case'huse':{const x=W.ws[W.cur],w=W,R=analyze(x.hd,{mode:w.mode,dealer:x.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(x.i-dealer()+4)%4});if(R.err)break;x.han=R.han;x.fu=R.fu;x.sy=R.names.map(n=>n[0]+(n[1]==='役満'?'':'　'+n[1]+'翻')).join('<br>');x.sm=tot(R);w.hv=false;$('#sheet').scrollTop=0;winUI();break}
 case'rmw':W.ws.splice(W.cur,1);W.cur=Math.min(W.cur,W.ws.length-1);winUI();break;
