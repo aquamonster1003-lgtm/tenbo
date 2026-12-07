@@ -26,12 +26,12 @@ function nms(L,th){L.sort((a,b)=>b.score-a.score);const k=[];L.forEach(c=>{if(k.
 function decode(data,dims,cfg,sc){
  const nc=cfg.labels.length;let N,C,cf;
  if(dims[1]<dims[2]){C=dims[1];N=dims[2];cf=true}else{N=dims[1];C=dims[2];cf=false}
- const get=(i,c)=>cf?data[c*N+i]:data[i*C+c],v5=cfg.format==='v5',off=v5?5:4,k=cfg.norm?cfg.size:1,out=[];
+ const get=(i,c)=>cf?data[c*N+i]:data[i*C+c],v5=cfg.format==='v5',off=v5?5:4,kx=cfg.norm?sc.W:1,ky=cfg.norm?sc.H:1,out=[];
  for(let i=0;i<N;i++){let best=-1,bs=0;
   for(let c=0;c<nc&&off+c<C;c++){const q=get(i,off+c);if(q>bs){bs=q;best=c}}
   const conf=v5?bs*get(i,4):bs;if(best<0||conf<cfg.conf)continue;
-  const cx=get(i,0)*k,cy=get(i,1)*k,w=get(i,2)*k,h=get(i,3)*k;
-  out.push({c:best,score:conf,box:[(cx-w/2-sc.px)/sc.s,(cy-h/2-sc.py)/sc.s,(cx+w/2-sc.px)/sc.s,(cy+h/2-sc.py)/sc.s]})}
+  const cx=get(i,0)*kx,cy=get(i,1)*ky,w=get(i,2)*kx,h=get(i,3)*ky;
+  out.push({c:best,score:conf,box:[(cx-w/2-sc.px)/sc.s+sc.ox,(cy-h/2-sc.py)/sc.s+sc.oy,(cx+w/2-sc.px)/sc.s+sc.ox,(cy+h/2-sc.py)/sc.s+sc.oy]})}
  return nms(out,cfg.iou)}
 function loadScript(src){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error(src+' を読み込めません'));document.head.appendChild(s)})}
 const D={ready:false,err:'',decode,mapLabel,
@@ -48,15 +48,15 @@ async load(){
   await loadScript('ort/ort.wasm.min.js');
   ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;ort.env.wasm.numThreads=1;
   D.sess=await ort.InferenceSession.create(mb,{executionProviders:['wasm']});
-  const S=D.cfg.size;D.cv=document.createElement('canvas');D.cv.width=D.cv.height=S;D.cx=D.cv.getContext('2d',{willReadFrequently:true});D.buf=new Float32Array(3*S*S);
+  const z=D.cfg.size;D.W=Array.isArray(z)?z[1]:z;D.H=Array.isArray(z)?z[0]:z;D.cv=document.createElement('canvas');D.cv.width=D.W;D.cv.height=D.H;D.cx=D.cv.getContext('2d',{willReadFrequently:true});D.buf=new Float32Array(3*D.W*D.H);
   D.ready=true;return true
  }catch(e){D.err=e&&e.message?e.message:String(e);return false}},
-async detect(v){
- const S=D.cfg.size,vw=v.videoWidth,vh=v.videoHeight,s=Math.min(S/vw,S/vh),nw=Math.round(vw*s),nh=Math.round(vh*s),px=Math.floor((S-nw)/2),py=Math.floor((S-nh)/2),cx=D.cx;
- cx.fillStyle='rgb(114,114,114)';cx.fillRect(0,0,S,S);cx.drawImage(v,px,py,nw,nh);
- const d=cx.getImageData(0,0,S,S).data,A=S*S,f=D.buf;
+async detect(v,crop){
+ const W=D.W,H=D.H,c=crop||{x:0,y:0,w:v.videoWidth,h:v.videoHeight},s=Math.min(W/c.w,H/c.h),nw=Math.round(c.w*s),nh=Math.round(c.h*s),px=Math.floor((W-nw)/2),py=Math.floor((H-nh)/2),cx=D.cx;
+ cx.fillStyle='rgb(114,114,114)';cx.fillRect(0,0,W,H);cx.drawImage(v,c.x,c.y,c.w,c.h,px,py,nw,nh);
+ const d=cx.getImageData(0,0,W,H).data,A=W*H,f=D.buf;
  for(let i=0,j=0;i<A;i++,j+=4){f[i]=d[j]/255;f[A+i]=d[j+1]/255;f[2*A+i]=d[j+2]/255}
- const r=await D.sess.run({[D.sess.inputNames[0]]:new ort.Tensor('float32',f,[1,3,S,S])}),o=r[D.sess.outputNames[0]];
- const res=[];decode(o.data,o.dims,D.cfg,{s,px,py}).forEach(b=>{const id=D.ids[b.c];if(id>=0)res.push({id,label:D.cfg.labels[b.c],score:b.score,box:b.box})});
+ const r=await D.sess.run({[D.sess.inputNames[0]]:new ort.Tensor('float32',f,[1,3,H,W])}),o=r[D.sess.outputNames[0]];
+ const res=[];decode(o.data,o.dims,D.cfg,{s,px,py,ox:c.x,oy:c.y,W,H}).forEach(b=>{const id=D.ids[b.c];if(id>=0)res.push({id,label:D.cfg.labels[b.c],score:b.score,box:b.box})});
  return res}};
 window.TileDetector=D})();

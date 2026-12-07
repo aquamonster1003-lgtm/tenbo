@@ -249,16 +249,20 @@ const CAM={on:false,stream:null,hist:[],res:[],demo:false},DEMO=[0,1,2,12,13,14,
 const camSay=t=>{$('#cs').textContent=t};
 const tlab=t=>{const n=nm(t);return(t>=34?'赤':'')+(n>=27?'東南西北白發中'[n-27]:(n%9+1)+'萬筒索'[Math.floor(n/9)])};
 function camStop(){CAM.on=false;if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;const v=$('#cv');if(v)v.srcObject=null;$('#cam').classList.remove('show')}
-function camDraw(r){const v=$('#cv'),c=$('#co'),w=c.clientWidth,h=c.clientHeight;c.width=w;c.height=h;const x=c.getContext('2d'),sc=Math.min(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*sc)/2,oy=(h-v.videoHeight*sc)/2;
-x.lineWidth=2;x.font='bold 16px sans-serif';x.fillStyle='#ffd54a';x.strokeStyle='#ffd54a';
+function camCrop(v,D){const vw=v.videoWidth,vh=v.videoHeight,ch=Math.min(vh,Math.round(vw/(D.W/D.H)));return{x:0,y:Math.round((vh-ch)/2),w:vw,h:ch}}
+function camDraw(r,cr){const v=$('#cv'),c=$('#co'),w=c.clientWidth,h=c.clientHeight;c.width=w;c.height=h;const x=c.getContext('2d'),sc=Math.min(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*sc)/2,oy=(h-v.videoHeight*sc)/2;
+x.setLineDash([8,6]);x.lineWidth=2;x.strokeStyle='#ffffffcc';x.strokeRect(ox+cr.x*sc,oy+cr.y*sc,cr.w*sc,cr.h*sc);x.setLineDash([]);
+x.font='bold 16px sans-serif';x.fillStyle='#ffd54a';x.strokeStyle='#ffd54a';
 r.forEach(q=>{const b=q.box;x.strokeRect(ox+b[0]*sc,oy+b[1]*sc,(b[2]-b[0])*sc,(b[3]-b[1])*sc);x.fillText(tlab(q.id),ox+b[0]*sc,oy+b[1]*sc-4)})}
+function vote(hs){const out=[];for(let i=0;i<hs[0].length;i++){const m={};hs.forEach(h=>m[h[i]]=(m[h[i]]||0)+1);out.push(+Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0])}return out}
 function camFill(ids){const Q=W.ws[W.cur].hd,need=13-3*Q.m.length;camStop();ids=ids.slice(0,need+1);Q.t=ids.slice(0,need).sort((a,b)=>tkey(a)-tkey(b));Q.a=ids.length>need?ids[need]:null;Q.tg='t';handUI()}
 async function camLoop(){const D=window.TileDetector,v=$('#cv'),need=14-3*W.ws[W.cur].hd.m.length;
-while(CAM.on){if(v.videoWidth){let r;try{r=await D.detect(v)}catch(e){camSay('認識エラー：'+e.message);return}
-r.sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]);CAM.res=r;camDraw(r);
-const key=r.map(q=>q.id).join(',');CAM.hist.push(key);if(CAM.hist.length>3)CAM.hist.shift();
-camSay(`認識 ${r.length}/${need}枚（安定すると自動で入力します）`);
-if(r.length===need&&CAM.hist.length===3&&CAM.hist.every(k=>k===key)){camFill(r.map(q=>q.id));return}}
+while(CAM.on){if(v.videoWidth){const cr=camCrop(v,D),t0=performance.now();let r;try{r=await D.detect(v,cr)}catch(e){camSay('認識エラー：'+e.message);return}
+if(!CAM.on)return;const ms=Math.round(performance.now()-t0);
+r.sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]);CAM.res=r;camDraw(r,cr);
+if(r.length===need){CAM.hist.push(r.map(q=>q.id));if(CAM.hist.length>5)CAM.hist.shift()}
+camSay(`認識 ${r.length}/${need}枚　処理 ${ms}ms　点線の枠に手牌を横一列で入れてください`);
+if(CAM.hist.length>=3){camFill(vote(CAM.hist));return}}
 await new Promise(q=>setTimeout(q,60))}}
 async function camOpen(){CAM.hist=[];CAM.res=[];CAM.demo=false;$('#cam').classList.add('show');camSay('カメラを起動しています…');
 try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=$('#cv');v.srcObject=CAM.stream;await v.play()}
