@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<title>点棒</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;margin:0;background:#0b2a20;color:#f3ead3;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;border-radius:10px;background:#2b7a5c;padding:12px 8px;cursor:pointer}
+button:disabled{opacity:.35}
+input,select{caret-color:#ffd54a;user-select:text;font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid #4a8d73;background:#0b2a20;color:#f3ead3}
+#app{height:100%;display:grid;grid-template-columns:128px 1fr 128px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"t t t" "l m r" "b b b";gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+.cell{display:flex;min-height:0}.cell>.card{flex:1}
+#c2>.card{transform:rotate(180deg)}
+.side{container-type:size;position:relative}
+.side>.card{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw}
+#c3>.card{transform:translate(-50%,-50%) rotate(90deg)}
+#c1>.card{transform:translate(-50%,-50%) rotate(-90deg)}
+.side .sc{font-size:32px}.side .bt button{padding:10px 0;font-size:15px}.side .card{padding:8px 8px 6px}
+.card{background:#14503c;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 8px 8px;min-height:0}
+.card.ri{box-shadow:0 0 0 3px #ffd54a}
+.hd{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
+.wd{flex:none;width:34px;height:40px;border-radius:6px;background:#f3ead3;color:#1a1a1a;display:grid;place-items:center;font-size:24px;font-weight:700;box-shadow:0 2px 0 #b9ad8a}
+.wd.dl{color:#b3261e}
+.nm{font-size:26px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .hd{gap:6px}.side .wd{width:28px;height:32px;font-size:19px}.side .nm{font-size:21px}
+.sc{font-size:clamp(40px,14vw,64px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.bt{display:flex;gap:6px;width:100%}.bt button{flex:1;font-size:16px;padding:14px 0}
+.bt .r.on{background:#ffd54a;color:#3a2b00}
+.mid{grid-area:m;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;background:#08201a;border-radius:16px;padding:8px}
+.mid .info{line-height:1.5}.mid b{font-size:24px}.mid small{opacity:.9;font-size:14px}
+.mid button{background:#1c3d31;padding:14px 6px}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
+#modal.show{display:flex}
+.sheet{width:100%;max-height:92%;overflow:auto;background:#123c2e;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 8px}.sheet p{margin:12px 0 6px;opacity:.8;font-size:14px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g.c4{grid-template-columns:repeat(4,1fr)}.g.c2{grid-template-columns:1fr 1fr}
+.on{background:#ffd54a!important;color:#3a2b00}
+.pri{background:#d9a400;color:#2a2000;font-weight:700}
+.pv{margin:14px 0;text-align:center;font-size:20px;min-height:30px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.lg{font-size:14px;line-height:1.6;opacity:.9}
+input:focus{outline:2px solid #ffd54a;outline-offset:1px}input::selection{background:#ffd54a;color:#3a2b00}.tl{display:inline-flex;align-items:baseline;justify-content:center;gap:1px;background:#f3ead3;color:#222;border-radius:6px;padding:5px 7px;font-weight:700;font-size:18px;margin:2px;box-shadow:0 2px 0 #b9ad8a;line-height:1.2}
+.tl small{font-size:11px;font-weight:700}.s0 small{color:#c0392b}.s1 small{color:#1f5fb4}.s2 small{color:#1e8a4a}.hr{color:#c0392b}.hg{color:#1e8a4a}
+.tl.rd{background:#ffd9d4;box-shadow:0 2px 0 #d9362b}button.tl{border:0}
+.pad9{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}.pad10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:4px}
+.pad9 .tl,.pad10 .tl{margin:0;padding:8px 0;font-size:17px}.pad10 .tl{font-size:15px}
+.mg{background:#0d3a2c;padding:2px 4px;margin:2px;border-radius:8px}.mg .tl{margin:1px;padding:3px 5px;font-size:15px}
+.err{color:#ffb4a8}
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{padding:6px 3px;text-align:right;border-bottom:1px solid #2b6a52}.tb td:first-child,.tb th:first-child{text-align:left}
+.hs{background:#0b2a20;border:2px solid #ffd54a;border-radius:14px;padding:10px 8px;margin-top:10px;text-align:center}.hs-t{font-size:34px;font-weight:700;color:#ffd54a;line-height:1.2}.hs-y{font-size:16px;margin-top:6px;line-height:1.6}
+</style></head><body>
+<div id="app">
+<div class="cell" id="c2" style="grid-area:t"></div>
+<div class="cell side" id="c3" style="grid-area:l"></div>
+<div class="mid"><div class="info" id="info"></div><button data-m="ryu">流局</button><button data-m="menu">☰ メニュー</button></div>
+<div class="cell side" id="c1" style="grid-area:r"></div>
+<div class="cell" id="c0" style="grid-area:b"></div>
+</div>
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<script>
+const $=s=>document.querySelector(s),W4=['東','南','西','北'],KEY='tenbo1';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const init=(o=25000,g='h',n,c={})=>({n:n||['A','B','C','D'],s:[o,o,o,o],r:[0,0,0,0],k:0,h:0,t:0,g,o,kg:!!c.kg,tb:c.tb===undefined?true:!!c.tb,u:c.u||[10,20],rt:c.rt||30000,lb:c.lb||'',gid:Date.now(),log:[]});
+let S=init(),stack=[],W=null,T=null,NG=null,CH=null,RV=null,NM=[0,0,0,0];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){S=d.S;stack=d.stack||[]}}catch(e){}
+const fix=()=>{S.g=S.g||'h';S.o=S.o||25000;S.kg=!!S.kg;if(S.tb===undefined)S.tb=true;S.u=S.u||[10,20];S.rt=S.rt||30000;S.lb=S.lb||'';S.gid=S.gid||Date.now()};fix();
+const limit=()=>S.g==='t'?4:8,ended=()=>S.k>=limit()||(S.tb&&S.s.some(v=>v<0));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,stack:stack.slice(-60)}))}catch(e){}};
+const dealer=()=>S.k%4;
+const kname=()=>W4[Math.floor(S.k/4)%4]+(S.k%4+1)+'局';
+function commit(fn,msg){stack.push(JSON.stringify(S));if(stack.length>60)stack.shift();fn();if(msg)S.log.push(msg);render();save()}
+function undo(){if(!stack.length)return;S=JSON.parse(stack.pop());fix();if(!ended()){const a=recs();if(a.some(x=>x.id===S.gid))saveRecs(a.filter(x=>x.id!==S.gid))}render();save()}
+function card(i){const d=dealer();return `<div class="card${S.r[i]?' ri':''}"><div class="hd"><span class="wd${i===d?' dl':''}">${W4[(i-d+4)%4]}</span><span class="nm">${esc(S.n[i])}</span></div><div class="sc">${S.s[i]}</div><div class="bt"><button class="r${S.r[i]?' on':''}" data-a="r" data-i="${i}">リーチ</button><button data-a="t" data-i="${i}">ツモ</button><button data-a="o" data-i="${i}">ロン</button></div></div>`}
+function render(){for(let i=0;i<4;i++)$('#c'+i).innerHTML=card(i);
+$('#info').innerHTML=`<b>${kname()}</b><br><small>供託 ${S.t}<br>本場 ${S.h}<br>${S.g==='t'?'東風戦':'半荘戦'}</small>`}
+function show(h){const sh=$('#sheet'),st=sh.scrollTop;sh.innerHTML=h;sh.scrollTop=st;$('#modal').classList.add('show')}
+function hide(){$('#modal').classList.remove('show');$('#sheet').scrollTop=0;W=T=NG=CH=RV=null}
+// ---- 点数計算
+const H=[[1,'1翻'],[2,'2翻'],[3,'3翻'],[4,'4翻'],[5,'満貫'],[6,'跳満'],[8,'倍満'],[11,'三倍満'],[13,'役満']],FU=[20,25,30,40,50,60,70,80,90,100,110];
+const tot=R=>R.ym?hname(R.han):R.han>=5?hname(R.han)+'（'+R.han+'翻）':R.han+'翻'+R.fu+'符';
+const hname=v=>v>=26?'ダブル役満':v>=13?'役満':v>=11?'三倍満':v>=8?'倍満':v>=6?'跳満':'満貫';
+function base(h,f){if(h>=13)return 8000*Math.floor(h/13);if(h>=11)return 6000;if(h>=8)return 4000;if(h>=6)return 3000;if(h>=5)return 2000;if(S.kg&&((h===4&&f===30)||(h===3&&f===60)))return 2000;return Math.min(2000,f*Math.pow(2,h+2))}
+function calc(w,head=true){const d=dealer(),i=w.i,b=base(w.han,w.fu),c=x=>Math.ceil(x/100)*100,dl=[0,0,0,0];let txt;
+if(w.mode==='o'){const v=c(b*(i===d?6:4)),a=v+(head?300*S.h:0);dl[i]+=a;dl[w.loser]-=a;txt=v+'点'}
+else{for(let j=0;j<4;j++){if(j===i)continue;const v=(i===d||j===d)?c(b*2):c(b),a=v+100*S.h;dl[j]-=a;dl[i]+=a}
+txt=i===d?c(b*2)+'オール':c(b)+'-'+c(b*2)}
+if(head)dl[i]+=S.t*1000;return{dl,txt}}
+const wo=k=>({...W.ws[k],mode:W.mode,loser:W.loser});
+const hl=x=>x.han>=5?hname(x.han):x.han+'翻'+x.fu+'符';
+function headK(){if(W.mode!=='o')return 0;let b=0,m=9;W.ws.forEach((x,k)=>{const q=(x.i-W.loser+4)%4;if(q<m){m=q;b=k}});return b}
+const okAll=()=>W.ws.every(x=>x.han&&(x.han>=5||x.fu))&&(W.mode==='t'||W.loser!==null);
+function calcAll(){const hk=headK(),dl=[0,0,0,0],rs=W.ws.map((x,k)=>{const r=calc(wo(k),k===hk);r.dl.forEach((v,j)=>dl[j]+=v);return r});return{dl,rs}}
+function winUI(){const w=W,cx=w.ws[w.cur],ok=okAll();
+let h=`<h3>${w.mode==='o'?'ロン':'ツモ'}</h3>`;
+if(w.mode==='o'){h+='<p>放銃者</p><div class="g">'+[0,1,2,3].filter(j=>j!==w.ws[0].i).map(j=>`<button data-l="${j}" class="${w.loser===j?'on':''}">${esc(S.n[j])}</button>`).join('')+'</div>';
+const cand=[0,1,2,3].filter(j=>j!==w.loser&&!w.ws.some(x=>x.i===j));
+if(w.loser!==null&&w.ws.length<3&&cand.length)h+='<p>ダブロン（和了者を追加）</p><div class="g">'+cand.map(j=>`<button data-aw="${j}">＋${esc(S.n[j])}</button>`).join('')+'</div>'}
+if(w.ws.length>1)h+='<p>和了者（タップで切替）</p><div class="g">'+w.ws.map((x,k)=>`<button data-w="${k}" class="${w.cur===k?'on':''}">${esc(S.n[x.i])}</button>`).join('')+'</div>';
+h+=`<button data-m="hand" style="width:100%;margin-top:12px">${cx.sy?'手牌入力を編集':'手牌から入力'}</button>`+(cx.sy?`<div class="hs"><div class="hs-t">${cx.sm}</div><div class="hs-y">${cx.sy}</div></div>`:'');
+h+=`<p>${esc(S.n[cx.i])} の翻</p><div class="g c4">`+H.map(([v,t])=>`<button data-h="${v}" class="${cx.han===v?'on':''}">${t}</button>`).join('')+'</div>';
+if(cx.han&&cx.han<=4)h+='<p>符</p><div class="g c4">'+FU.map(f=>`<button data-f="${f}" ${cx.han===1&&f<30?'disabled':''} class="${cx.fu===f?'on':''}">${f}</button>`).join('')+'</div>';
+if(w.ws.length>1&&w.cur>0)h+='<button data-m="rmw" style="width:100%;margin-top:10px">この和了者を外す</button>';
+let pv='—';if(ok){const ca=calcAll();pv=w.ws.map((x,k)=>`${esc(S.n[x.i])} ${ca.rs[k].txt}（受取 ${ca.dl[x.i]}点）`).join('<br>')}
+h+=`<div class="pv">${pv}</div><div class="g c2"><button data-m="x">キャンセル</button><button class="pri" data-m="win" ${ok?'':'disabled'}>確定</button></div>`;show(h)}
+function ryuUI(){const b=(k,i,a)=>`<button data-${k}="${i}" class="${a[i]?'on':''}">${esc(S.n[i])}</button>`;show('<h3>流局</h3><p>テンパイの人（連荘と罰符に使います）</p><div class="g c2">'+[0,1,2,3].map(i=>b('tp',i,T)).join('')+'</div><p>流し満貫（達成した人。選ぶとノーテン罰符はなし）</p><div class="g c2">'+[0,1,2,3].map(i=>b('nm',i,NM)).join('')+'</div><div class="pv"></div><div class="g c2"><button data-m="x">キャンセル</button><button class="pri" data-m="ryuok">確定</button></div>')}
+function menuUI(){show('<h3>メニュー</h3><div class="g c2"><button data-m="undo">1つ前に戻す</button><button data-m="next">局進行</button><button data-m="chombo">チョンボ</button><button data-m="dice">サイコロ</button><button data-m="hist">局の履歴</button><button data-m="res">現在の順位</button><button data-m="rec">成績</button><button data-m="edit">手動修正・名前変更</button><button data-m="ng" style="grid-column:1/-1">新しい対局・設定</button></div><div class="pv"></div><button data-m="x" style="width:100%">閉じる</button>')}
+function editUI(){let h='<h3>手動修正・名前変更</h3>';for(let i=0;i<4;i++)h+=`<div class="f"><input id="en${i}" value="${esc(S.n[i])}"><input id="es${i}" type="number" inputmode="numeric" value="${S.s[i]}"></div>`;
+h+='<div class="f"><select id="ek">'+Array.from({length:16},(_,k)=>`<option value="${k}" ${k===S.k?'selected':''}>${W4[Math.floor(k/4)]}${k%4+1}局</option>`).join('')+`</select><input id="eh" type="number" inputmode="numeric" value="${S.h}"></div><div class="f"><input id="et" type="number" inputmode="numeric" value="${S.t}"><span class="lg">← 供託 / 本場は上</span></div><div class="g c2"><button data-m="x">キャンセル</button><button class="pri" data-m="editok">保存</button></div>`;show(h)}
+function diceUI(r){const d=dealer();let h='<h3>サイコロ</h3>';if(r){const n=r[0]+r[1],p=(d+n-1)%4;h+=`<div class="pv" style="font-size:28px">🎲 ${r[0]} + ${r[1]} = ${n}</div><div class="pv">親から数えて ${esc(S.n[p])}（${W4[(p-d+4)%4]}家）の山</div>`}
+h+='<div class="g c2"><button data-m="x">閉じる</button><button class="pri" data-m="roll">振る</button></div>';show(h)}
+function histUI(){show('<h3>局の履歴</h3><div class="lg">'+(S.log.length?S.log.slice().reverse().map(esc).join('<br>'):'まだありません')+'</div><div class="pv"></div><button data-m="x" style="width:100%">閉じる</button>')}
+function syncNG(){const g=id=>parseInt($('#'+id).value);NG.lb=$('#ngl').value.trim();NG.o=g('ngo')||NG.o;NG.rt=g('ngr')||NG.rt;const a=g('ngu1'),b=g('ngu2');NG.u=[isNaN(a)?NG.u[0]:a,isNaN(b)?NG.u[1]:b]}
+function ngUI(){const on=x=>x?'on':'',um=[[0,0],[5,10],[10,20],[10,30]],tg=(k,v)=>`<div class="g c2"><button data-${k}="1" class="${on(v)}">あり</button><button data-${k}="0" class="${on(!v)}">なし</button></div>`;
+show(`<h3>新しい対局</h3><p>会の名前（任意。成績は日付＋この名前でまとめます）</p><input id="ngl" value="${esc(NG.lb)}" placeholder="例：木曜会"><p>対局の長さ</p><div class="g c2"><button data-ng="t" class="${on(NG.g==='t')}">東風戦</button><button data-ng="h" class="${on(NG.g==='h')}">半荘戦</button></div>
+<p>原点（持ち点）</p><input id="ngo" type="number" inputmode="numeric" value="${NG.o}"><div class="g" style="margin-top:8px">${[25000,30000,35000].map(v=>`<button data-no="${v}" class="${on(NG.o===v)}">${v}</button>`).join('')}</div>
+<p>返し点（オカの基準。原点との差×4が1位へ）</p><input id="ngr" type="number" inputmode="numeric" value="${NG.rt}">
+<p>ウマ（左：2位・3位、右：1位・4位。単位は1000点）</p><div class="f"><input id="ngu1" type="number" inputmode="numeric" value="${NG.u[0]}"><input id="ngu2" type="number" inputmode="numeric" value="${NG.u[1]}"></div><div class="g c4">${um.map(u=>`<button data-um="${u}" class="${on(NG.u[0]===u[0]&&NG.u[1]===u[1])}">${u[1]?u.join('-'):'なし'}</button>`).join('')}</div>
+<p>切り上げ満貫（30符4翻・60符3翻）</p>${tg('kg',NG.kg)}<p>トビ終了（誰かが0点未満で終局）</p>${tg('tb',NG.tb)}
+<p>現在の対局は破棄されます。「1つ前に戻す」で取り消せます。</p><div class="g c2"><button data-m="x">キャンセル</button><button class="pri" data-m="ngok">開始</button></div>`)}
+function pts(){const o=[0,1,2,3].sort((a,b)=>S.s[b]-S.s[a]||a-b),um=[S.u[1],S.u[0],-S.u[0],-S.u[1]],p=[0,0,0,0],rk=[0,0,0,0];o.forEach((i,r)=>{p[i]=Math.round(((S.s[i]-S.rt)/1000+um[r]+(r===0?(S.rt-S.o)*4/1000:0))*10)/10;rk[i]=r+1});return{o,p,rk}}
+const RKEY='tenbo_rec',recs=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}},saveRecs=a=>{try{localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}};
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+function recAdd(p,rk){const a=recs(),r={id:S.gid,d:today(),lb:S.lb||'',g:S.g,n:S.n.slice(),s:S.s.slice(),p,rk,ts:Date.now()},i=a.findIndex(x=>x.id===r.id);if(i>=0){r.d=a[i].d;a[i]=r}else a.push(r);saveRecs(a)}
+function resUI(end){const{o,p,rk}=pts();if(end)recAdd(p,rk);show(`<h3>${end?'対局終了':'現在の順位'}</h3><div class="lg" style="font-size:18px">`+o.map((i,r)=>`${r+1}位　${esc(S.n[i])}　${S.s[i]}点　<b>${p[i]>=0?'+':''}${p[i].toFixed(1)}</b>`).join('<br>')+`</div><p>右の数字はウマ・オカ込みの精算ポイントです。${end?'この対局は成績に記録しました。':''}</p>`+(end?'<div class="g c2"><button data-m="x">閉じる</button><button class="pri" data-m="rec">成績を見る</button></div>':'<button data-m="x" style="width:100%">閉じる</button>'))}
+const endCheck=()=>{if(ended())resUI(true)};
+function chUI(){const d=dealer();let h='<h3>チョンボ</h3><p>チョンボした人</p><div class="g c2">'+[0,1,2,3].map(i=>`<button data-ch="${i}" class="${CH.i===i?'on':''}">${esc(S.n[i])}</button>`).join('')+'</div>';
+h+=CH.i!==null?`<div class="pv">${CH.i===d?'親：他の3人に各4000点（計12000点）':'子：親に4000点・他の子に2000点ずつ（計8000点）'}</div><p>リーチ棒は各自に返却し、同じ局をやり直します（本場は変わりません）。</p>`:'<div class="pv"></div>';
+h+=`<div class="g c2"><button data-m="x">キャンセル</button><button class="pri" data-m="chok" ${CH.i===null?'disabled':''}>確定</button></div>`;show(h)}
+function lastUI(){show('<h3>オーラス　親ノーテン流局</h3><p>このまま終了するか、親が連荘（本場+1）で続けるかを選びます。</p><div class="g c2"><button data-m="lastend">終了する</button><button class="pri" data-m="lastcont">連荘して続行</button></div>')}
+function sess(){const m={};recs().forEach(r=>{const k=r.d+'|'+r.lb;(m[k]=m[k]||{k,d:r.d,lb:r.lb,rs:[]}).rs.push(r)});Object.values(m).forEach(x=>x.rs.sort((a,b)=>a.ts-b.ts));return Object.values(m).sort((a,b)=>b.d.localeCompare(a.d)||b.rs[b.rs.length-1].ts-a.rs[a.rs.length-1].ts)}
+const r1=v=>Math.round(v*10)/10,sgn=v=>(v>=0?'+':'')+v.toFixed(1);
+function summ(ss){const m={};ss.rs.forEach(r=>[0,1,2,3].forEach(i=>{const a=m[r.n[i]]=m[r.n[i]]||{g:0,p:0,sr:0,c:[0,0,0,0]};a.g++;a.p+=r.p[i];a.sr+=r.rk[i];a.c[r.rk[i]-1]++}));return Object.entries(m).sort((a,b)=>b[1].p-a[1].p)}
+function grows(ss){const g=[['日付','会','対局','種別','順位','名前','点数','pt']];ss.rs.forEach((r,n)=>[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).forEach(i=>g.push([r.d,r.lb,n+1,r.g==='t'?'東風':'半荘',r.rk[i],r.n[i],r.s[i],r.p[i]])));return g}
+function srows(ss){return[['名前','対局数','合計pt','平均順位','1位','2位','3位','4位']].concat(summ(ss).map(([n,a])=>[n,a.g,r1(a.p),(a.sr/a.g).toFixed(2),...a.c]))}
+const tsv=a=>a.map(r=>r.join('\t')).join('\n'),csv=a=>a.map(r=>r.map(v=>{v=String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+function recUI(){const ss=sess();let h='<h3>成績</h3>';
+if(!RV.sk){h+=ss.length?'<div class="g" style="grid-template-columns:1fr">'+ss.map(x=>`<button data-sk="${esc(x.k)}">${x.d}${x.lb?'　'+esc(x.lb):''}（${x.rs.length}戦）</button>`).join('')+'</div>':'<p>まだ記録がありません。対局が終了すると自動で記録されます。</p>';
+h+='<div class="pv"></div><button data-m="x" style="width:100%">閉じる</button>';show(h);return}
+const c=ss.find(x=>x.k===RV.sk);if(!c){RV.sk=null;recUI();return}
+h=`<h3>${c.d}${c.lb?'　'+esc(c.lb):''}</h3><table class="tb"><tr><th>名前</th><th>戦</th><th>合計pt</th><th>平均</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>`+summ(c).map(([n,a])=>`<tr><td>${esc(n)}</td><td>${a.g}</td><td><b>${sgn(r1(a.p))}</b></td><td>${(a.sr/a.g).toFixed(2)}</td>${a.c.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</table>';
+h+='<p>対局ごと</p>'+c.rs.map((r,n)=>`<div class="lg">第${n+1}戦（${r.g==='t'?'東風':'半荘'}）<br>`+[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).map(i=>`${r.rk[i]}位 ${esc(r.n[i])} ${r.s[i]}点 ${sgn(r.p[i])}`).join('<br>')+`<br><button data-delg="${r.id}" style="padding:6px 10px;margin-top:4px">${RV.dc===String(r.id)?'もう一度押すと削除':'この対局を削除'}</button></div>`).join('');
+h+=`<div class="pv" style="font-size:15px">${RV.msg||''}</div><div class="g c2"><button data-m="rcopy">表をコピー</button><button data-m="rcsv">CSVで保存</button></div><div class="g c2" style="margin-top:8px"><button data-m="rback">一覧へ</button><button data-m="x">閉じる</button></div>`;show(h)}
+// ---- 手牌入力・役判定
+const nm=t=>t>=34?[4,13,22][t-34]:t,nxt=t=>t<27?(t%9===8?t-8:t+1):t<31?(t===30?27:t+1):(t===33?31:t+1);
+const tinner=t=>{const n=nm(t);return n>=27?'東南西北白發中'[n-27]:(n%9+1)+'<small>'+'萬筒索'[Math.floor(n/9)]+'</small>'};
+const tcls=t=>{const n=nm(t);return 'tl'+(t>=34?' rd':'')+(n<27?' s'+Math.floor(n/9):n===33?' hr':n===32?' hg':'')};
+const tkey=t=>nm(t)*2+(t>=34?1:0);
+const newHd=i=>({t:[],a:null,m:[],di:[],ui:[],tg:'t',ri:S.r[i]?1:0,ip:0,rk:0,hl:0,ck:0,th:0,ak:0});
+function sets(c,n,st){if(n===0)return c.every(v=>v===0)?[[]]:[];let i=st;while(i<34&&c[i]===0)i++;if(i>=34)return[];const r=[];
+if(c[i]>=3){c[i]-=3;sets(c,n-1,i).forEach(g=>r.push([{k:1,t:i,open:0},...g]));c[i]+=3}
+if(i<27&&i%9<=6&&c[i+1]>0&&c[i+2]>0){c[i]--;c[i+1]--;c[i+2]--;sets(c,n-1,i).forEach(g=>r.push([{s:1,t:i,open:0},...g]));c[i]++;c[i+1]++;c[i+2]++}return r}
+function score(it,c,all,ag,menzen,tsumo,kans,Q,x){
+const Y=[],N=[],used=[];all.forEach((v,t)=>{if(v)used.push(t)});
+const hon=t=>t>=27,yc=t=>t>=27||t%9===0||t%9===8,ys=(n,v=1)=>Y.push([n,13*v]),add=(n,h)=>N.push([n,h]);
+const gs=it.gs,trips=gs?gs.filter(g=>g.k):[],seqs=gs?gs.filter(g=>g.s):[],ct=trips.filter(g=>!g.open).length;
+if(Q.th&&tsumo)ys(x.dealer?'天和':'地和');
+if(it.kok)ys(c[ag]===2?'国士無双十三面待ち':'国士無双',c[ag]===2?2:1);
+if(used.every(hon))ys('字一色');
+if(used.every(t=>[19,20,21,23,25,32].includes(t)))ys('緑一色');
+if(used.every(t=>!hon(t)&&yc(t)))ys('清老頭');
+if(!Q.m.length&&used.every(t=>t<27&&Math.floor(t/9)===Math.floor(used[0]/9))){const s0=Math.floor(used[0]/9)*9,cc=c.slice(s0,s0+9);if(cc.every((v,k)=>v>=(k%8===0?3:1))){cc[ag-s0]--;const pu=cc.every((v,k)=>v===(k%8===0?3:1));ys(pu?'純正九蓮宝燈':'九蓮宝燈',pu?2:1)}}
+if(gs){if(ct===4)ys(it.wait==='tan'?'四暗刻単騎':'四暗刻',it.wait==='tan'?2:1);const d=trips.filter(g=>g.t>=31).length,w=trips.filter(g=>g.t>=27&&g.t<31).length;if(d===3)ys('大三元');if(w===4)ys('大四喜',2);else if(w===3&&it.pair>=27&&it.pair<31)ys('小四喜');if(kans===4)ys('四槓子')}
+if(Y.length)return{ym:Y.reduce((a,y)=>a+y[1],0)/13,names:Y.map(y=>[y[0],'役満'])};
+if(menzen&&Q.ri===1)add('リーチ',1);if(menzen&&Q.ri===2)add('ダブルリーチ',2);if(menzen&&Q.ri&&Q.ip)add('一発',1);
+if(menzen&&tsumo)add('門前清自摸和',1);
+if(used.every(t=>!hon(t)&&t%9>0&&t%9<8))add('断么九',1);
+if(Q.hl)add(tsumo?'海底摸月':'河底撈魚',1);if(Q.rk&&tsumo)add('嶺上開花',1);if(Q.ck&&!tsumo)add('槍槓',1);
+if(it.chi)add('七対子',2);
+if(used.every(yc)&&!seqs.length)add('混老頭',2);
+const ns=new Set(used.filter(t=>t<27).map(t=>Math.floor(t/9))),hasH=used.some(hon);
+if(ns.size===1&&hasH)add('混一色',menzen?3:2);if(ns.size===1&&!hasH)add('清一色',menzen?6:5);
+if(gs){const d=trips.filter(g=>g.t>=31).length;
+trips.forEach(g=>{if(g.t>=31)add('役牌 '+'白發中'[g.t-31],1);if(g.t===27+x.bk)add('場風 '+W4[x.bk],1);if(g.t===27+x.jk)add('自風 '+W4[x.jk],1)});
+const yp=it.pair>=31||it.pair===27+x.bk||it.pair===27+x.jk;
+if(menzen&&!trips.length&&it.wait==='ryan'&&!yp)add('平和',1);
+if(menzen){const m={};seqs.forEach(g=>m[g.t]=(m[g.t]||0)+1);const pr=Object.values(m).reduce((a,v)=>a+Math.floor(v/2),0);if(pr>=2)add('二盃口',3);else if(pr===1)add('一盃口',1)}
+const hs=(t)=>seqs.some(g=>g.t===t);
+for(let r=0;r<7;r++)if(hs(r)&&hs(9+r)&&hs(18+r)){add('三色同順',menzen?2:1);break}
+for(let q=0;q<3;q++)if(hs(q*9)&&hs(q*9+3)&&hs(q*9+6)){add('一気通貫',menzen?2:1);break}
+if(seqs.length&&gs.every(g=>g.s?(g.t%9===0||g.t%9===6):yc(g.t))&&yc(it.pair))add(hasH?'混全帯么九':'純全帯么九',hasH?(menzen?2:1):(menzen?3:2));
+if(!seqs.length)add('対々和',2);
+if(ct>=3)add('三暗刻',2);
+for(let r=0;r<9;r++)if(trips.some(g=>g.t===r)&&trips.some(g=>g.t===9+r)&&trips.some(g=>g.t===18+r)){add('三色同刻',2);break}
+if(kans===3)add('三槓子',2);
+if(d===2&&it.pair>=31)add('小三元',2)}
+if(!N.length)return null;
+const han=N.reduce((a,n)=>a+n[1],0);let fu;
+if(it.chi)fu=25;else{const pf=N.some(n=>n[0]==='平和');fu=20+(menzen&&!tsumo?10:0)+(tsumo&&!pf?2:0);
+gs.forEach(g=>{if(g.k){let v=g.open?2:4;if(yc(g.t))v*=2;if(g.kan)v*=4;fu+=v}});
+if(it.pair>=31)fu+=2;if(it.pair===27+x.bk)fu+=2;if(it.pair===27+x.jk)fu+=2;if(['kan','pen','tan'].includes(it.wait))fu+=2;
+if(pf)fu=tsumo?20:30;else{if(!menzen&&fu===20)fu=30;fu=Math.ceil(fu/10)*10}}
+return{han,fu,names:N}}
+function analyze(Q,x){const need=13-3*Q.m.length;
+if(Q.t.length!==need||Q.a===null)return{err:`牌が足りません（手牌 ${Q.t.length}/${need}　和了牌 ${Q.a===null?0:1}/1）`};
+const c=Array(34).fill(0);Q.t.forEach(t=>c[nm(t)]++);const ag=nm(Q.a);c[ag]++;
+const all=c.slice();Q.m.forEach(m=>{if(m.k==='s'){all[m.t]++;all[m.t+1]++;all[m.t+2]++}else all[m.t]+=m.k==='p'?3:4});
+if(all.some(v=>v>4))return{err:'同じ牌が5枚以上あります'};
+const menzen=!Q.m.some(m=>m.k!=='a'),tsumo=x.mode==='t',kans=Q.m.filter(m=>m.k==='m'||m.k==='a').length;
+const mg=Q.m.map(m=>m.k==='s'?{s:1,t:m.t,open:1}:{k:1,t:m.t,open:m.k!=='a'?1:0,kan:m.k!=='p'?1:0});
+const I=[];
+if(!Q.m.length){const v=c.filter(n=>n>0);if(v.length===7&&v.every(n=>n===2))I.push({chi:1});
+const Yc=[0,8,9,17,18,26,27,28,29,30,31,32,33];if(Yc.every(t=>c[t]>0)&&Yc.reduce((a,t)=>a+c[t],0)===14)I.push({kok:1})}
+for(let p=0;p<34;p++)if(c[p]>=2){c[p]-=2;sets(c,4-Q.m.length,0).forEach(gs=>{
+const mk=(i,wait)=>{const g=gs.map(y=>({...y}));if(i>=0&&g[i].k&&!tsumo)g[i].open=1;I.push({pair:p,gs:[...g,...mg.map(y=>({...y}))],wait})};
+if(p===ag)mk(-1,'tan');
+gs.forEach((g,i)=>{if(g.k&&g.t===ag)mk(i,'sh');if(g.s&&ag>=g.t&&ag<=g.t+2){let w='ryan';if(ag===g.t+1)w='kan';else if(ag===g.t&&g.t%9===6)w='pen';else if(ag===g.t+2&&g.t%9===0)w='pen';mk(i,w)}})});c[p]+=2}
+let best=null;
+I.forEach(it=>{const r=score(it,c,all,ag,menzen,tsumo,kans,Q,x);if(!r)return;
+const val=r.ym?1e6*r.ym:base(r.han,r.fu)*1000+r.han;if(!best||val>best.val)best={val,r}});
+if(!best)return{err:I.length?'役がありません（役なしでは和了できません）':'和了形になっていません'};
+const r=best.r;if(r.ym)return{ym:1,han:13*r.ym,fu:30,names:r.names};
+const cnt=a=>a.reduce((q,t)=>q+all[nxt(t)],0),d=cnt(Q.di),u=menzen&&Q.ri>0?cnt(Q.ui):0;
+const a=Q.t.filter(t=>t>=34).length+(Q.a>=34?1:0)+Q.m.reduce((q,m)=>q+(m.r||0),0)+Q.ak;
+const names=r.names.slice();if(d)names.push(['ドラ',d]);if(u)names.push(['裏ドラ',u]);if(a)names.push(['赤ドラ',a]);
+return{han:r.han+d+u+a,fu:r.fu,names}}
+function cntOf(Q,n){let k=Q.t.filter(t=>nm(t)===n).length+(Q.a!==null&&nm(Q.a)===n?1:0);Q.m.forEach(m=>{if(m.k==='s'){if(n>=m.t&&n<=m.t+2)k++}else if(m.t===n)k+=m.k==='p'?3:4});return k}
+function addTile(Q,t){const n=nm(t),g=Q.tg;
+if(g==='t'){if(cntOf(Q,n)>=4)return;if(t>=34&&(Q.t.includes(t)||Q.a===t))return;const need=13-3*Q.m.length;if(Q.t.length<need){Q.t.push(t);Q.t.sort((a,b)=>tkey(a)-tkey(b))}else Q.a=t}
+else if(g==='d'){if(Q.di.length<5)Q.di.push(n)}
+else if(g==='u'){if(Q.ui.length<5)Q.ui.push(n)}
+else{if(Q.m.length>=4)return;if(g==='s'&&(n>=27||n%9>6))return;Q.m.push({k:g,t:n,r:t>=34?1:0});const need=13-3*Q.m.length;while(Q.t.length>need)Q.t.pop()}}
+function rmTile(Q,s){const k=s[0],i=+s.slice(1);if(k==='t')Q.t.splice(i,1);else if(k==='a')Q.a=null;else if(k==='m')Q.m.splice(i,1);else if(k==='d')Q.di.splice(i,1);else if(k==='u')Q.ui.splice(i,1)}
+function handUI(){const w=W,cx=w.ws[w.cur],Q=cx.hd,x={mode:w.mode,dealer:cx.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(cx.i-dealer()+4)%4},R=analyze(Q,x),need=13-3*Q.m.length,tsumo=w.mode==='t';
+const ch=(t,r)=>`<button class="${tcls(t)}" data-rm="${r}">${tinner(t)}</button>`,none='<span class="lg">未入力</span>';
+const mc=m=>{const a=m.k==='s'?[m.t,m.t+1,m.t+2]:Array(m.k==='p'?3:4).fill(m.t);return a.map(t=>`<span class="${tcls(t)}">${tinner(t)}</span>`).join('')};
+let h=`<h3>${esc(S.n[cx.i])}　${tsumo?'ツモ':'ロン'}の手牌</h3><p>手牌 ${Q.t.length}/${need}（タップで削除）</p><div>${Q.t.map((t,i)=>ch(t,'t'+i)).join('')||none}</div><p>和了牌</p><div>${Q.a!==null?ch(Q.a,'a'):none}</div>`;
+if(Q.m.length)h+='<p>鳴き</p><div>'+Q.m.map((m,i)=>`<button class="mg" data-rm="m${i}">${mc(m)}</button>`).join('')+'</div>';
+if(Q.di.length)h+='<p>ドラ表示牌</p><div>'+Q.di.map((t,i)=>ch(t,'d'+i)).join('')+'</div>';
+if(Q.ui.length)h+='<p>裏ドラ表示牌</p><div>'+Q.ui.map((t,i)=>ch(t,'u'+i)).join('')+'</div>';
+h+='<p>牌を入力する先（手牌が埋まると次は和了牌）</p><div class="g c4">'+[['t','手牌'],['s','チー'],['p','ポン'],['m','明槓'],['a','暗槓'],['d','ドラ表示'],['u','裏ドラ表示']].map(([k,l])=>`<button data-pt="${k}" class="${Q.tg===k?'on':''}">${l}</button>`).join('')+'</div><p></p><div class="pad9">';
+for(let n=0;n<27;n++)h+=`<button class="${tcls(n)}" data-tl="${n}">${tinner(n)}</button>`;
+h+='</div><div class="pad10">';for(let n=27;n<34;n++)h+=`<button class="${tcls(n)}" data-tl="${n}">${tinner(n)}</button>`;[34,35,36].forEach(n=>h+=`<button class="${tcls(n)}" data-tl="${n}">${tinner(n)}</button>`);h+='</div>';
+const fl=(k,l)=>`<button data-fg="${k}" class="${Q[k]?'on':''}">${l}</button>`;
+if(Q.m.every(m=>m.k==='a'))h+='<p>リーチ</p><div class="g">'+[[0,'なし'],[1,'リーチ'],[2,'ダブルリーチ']].map(([v,l])=>`<button data-rs="${v}" class="${Q.ri===v?'on':''}">${l}</button>`).join('')+'</div>';
+h+='<p>状況</p><div class="g">'+(Q.ri&&Q.m.every(m=>m.k==='a')?fl('ip','一発'):'')+fl('hl',tsumo?'海底摸月':'河底撈魚')+(tsumo?fl('rk','嶺上開花')+fl('th',x.dealer?'天和':'地和'):fl('ck','槍槓'))+'</div>';
+h+=`<p>副露内の赤ドラ（手動調整）：${Q.ak}枚</p><div class="g c2"><button data-ak="-1">−</button><button data-ak="1">＋</button></div>`;
+h+='<p>判定結果</p>';
+if(R.err)h+=`<div class="pv err">${R.err}</div>`;else h+=`<div class="hs"><div class="hs-t">${tot(R)}</div><div class="hs-y">${R.names.map(([n,v])=>`${n}　${v==='役満'?v:v+'翻'}`).join('<br>')}</div></div>`;
+h+=`<div class="g c2"><button data-m="hback">戻る</button><button class="pri" data-m="huse" ${R.err?'disabled':''}>この内容を使う</button></div>`;show(h)}
+// ---- イベント
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+try{if(navigator.wakeLock&&!window._wl)navigator.wakeLock.request('screen').then(l=>window._wl=l).catch(()=>{})}catch(_){}
+if(D.a){const i=+D.i;if(D.a==='r')commit(()=>{if(S.r[i]){S.r[i]=0;S.s[i]+=1000;S.t--}else{S.r[i]=1;S.s[i]-=1000;S.t++}},`${kname()} ${S.n[i]} リーチ${S.r[i]?'取消':''}`);
+else{W={mode:D.a,loser:null,ws:[{i,han:null,fu:30}],cur:0};winUI()}return}
+if(W){const x=W.ws[W.cur];
+if(W.hv){const Q=x.hd;
+if(D.pt){Q.tg=D.pt;handUI();return}
+if(D.tl!==undefined){addTile(Q,+D.tl);handUI();return}
+if(D.rm){rmTile(Q,D.rm);handUI();return}
+if(D.fg){Q[D.fg]=Q[D.fg]?0:1;handUI();return}
+if(D.rs!==undefined){Q.ri=+D.rs;handUI();return}
+if(D.ak){Q.ak=Math.max(0,Q.ak+ +D.ak);handUI();return}}
+if(D.l!==undefined){W.loser=+D.l;W.ws=W.ws.filter(y=>y.i!==W.loser);W.cur=Math.min(W.cur,W.ws.length-1);winUI();return}
+if(D.aw!==undefined){W.ws.push({i:+D.aw,han:null,fu:30});W.cur=W.ws.length-1;winUI();return}
+if(D.w!==undefined){W.cur=+D.w;winUI();return}
+if(D.h){x.sy='';x.han=+D.h;if(x.han===1&&x.fu<30)x.fu=30;winUI();return}
+if(D.f){x.sy='';x.fu=+D.f;winUI();return}}
+if(NG&&(D.ng||D.no||D.um||D.kg!==undefined||D.tb!==undefined)){syncNG();if(D.ng)NG.g=D.ng;if(D.no)NG.o=+D.no;if(D.um)NG.u=D.um.split(',').map(Number);if(D.kg!==undefined)NG.kg=D.kg==='1';if(D.tb!==undefined)NG.tb=D.tb==='1';ngUI();return}
+if(CH&&D.ch!==undefined){CH.i=+D.ch;chUI();return}
+if(RV&&D.sk!==undefined){RV.sk=D.sk;RV.dc=null;RV.msg='';recUI();return}
+if(RV&&D.delg!==undefined){if(RV.dc===D.delg){saveRecs(recs().filter(x=>String(x.id)!==D.delg));RV.dc=null}else RV.dc=D.delg;recUI();return}
+if(T&&D.nm!==undefined){NM[+D.nm]^=1;ryuUI();return}
+if(T&&D.tp!==undefined){T[+D.tp]^=1;ryuUI();return}
+switch(D.m){
+case'x':hide();break;
+case'menu':menuUI();break;
+case'ryu':T=[0,0,0,0];NM=[0,0,0,0];ryuUI();break;
+case'undo':hide();undo();break;
+case'next':hide();commit(()=>{S.k++;S.h=0},'局進行 → '+W4[Math.floor((S.k+1)/4)%4]+((S.k+1)%4+1)+'局');endCheck();break;
+case'dice':diceUI();break;
+case'roll':diceUI([1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)]);break;
+case'hist':histUI();break;
+case'res':resUI();break;
+case'edit':editUI();break;
+case'ng':NG={g:S.g,o:S.o,kg:S.kg,tb:S.tb,u:S.u.slice(),rt:S.rt,lb:S.lb};ngUI();break;
+case'ngok':{syncNG();const c=NG,n=S.n;hide();commit(()=>{Object.assign(S,init(c.o,c.g,n,c))},'新しい対局');break}
+case'hand':{const x=W.ws[W.cur];if(!x.hd)x.hd=newHd(x.i);W.hv=true;$('#sheet').scrollTop=0;handUI();break}
+case'hback':W.hv=false;$('#sheet').scrollTop=0;winUI();break;
+case'huse':{const x=W.ws[W.cur],w=W,R=analyze(x.hd,{mode:w.mode,dealer:x.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(x.i-dealer()+4)%4});if(R.err)break;x.han=R.han;x.fu=R.fu;x.sy=R.names.map(n=>n[0]+(n[1]==='役満'?'':'　'+n[1]+'翻')).join('<br>');x.sm=tot(R);w.hv=false;$('#sheet').scrollTop=0;winUI();break}
+case'rmw':W.ws.splice(W.cur,1);W.cur=Math.min(W.cur,W.ws.length-1);winUI();break;
+case'editok':{const n=[0,1,2,3].map(i=>$('#en'+i).value.trim()||S.n[i]),s=[0,1,2,3].map(i=>parseInt($('#es'+i).value)||0),k=+$('#ek').value,h=parseInt($('#eh').value)||0,t=parseInt($('#et').value)||0;hide();commit(()=>{S.n=n;S.s=s;S.k=k;S.h=h;S.t=t},'手動修正');break}
+case'win':{const w=W,ca=calcAll(),d=dealer(),lab=kname(),ws=w.ws.map(x=>({...x})),ren=ws.some(x=>x.i===d);hide();commit(()=>{ca.dl.forEach((v,j)=>S.s[j]+=v);S.t=0;S.r=[0,0,0,0];if(ren)S.h++;else{S.k++;S.h=0}},`${lab} ${ws.map((x,k)=>S.n[x.i]+' '+hl(x)+' '+ca.rs[k].txt).join('、')} ${w.mode==='o'?'ロン('+S.n[w.loser]+')':'ツモ'}`);endCheck();break}
+case'ryuok':{const t=T.slice(),nv=NM.slice(),ng=nv.some(v=>v),n=t.reduce((a,b)=>a+b,0),d=dealer(),lab=kname(),last=!t[d]&&S.k+1>=limit(),who=nv.map((v,i)=>v?S.n[i]:'').filter(Boolean).join('・');hide();
+commit(()=>{if(ng)nv.forEach((v,i)=>{if(!v)return;for(let j=0;j<4;j++){if(j===i)continue;const a=(i===d||j===d)?4000:2000;S.s[j]-=a;S.s[i]+=a}});else if(n>0&&n<4)for(let i=0;i<4;i++)S.s[i]+=t[i]?3000/n:-3000/(4-n);S.r=[0,0,0,0];S.h++;if(!t[d])S.k++},ng?`${lab} 流し満貫（${who}）`:`${lab} 流局（テンパイ${n}人）`);
+if(S.tb&&S.s.some(v=>v<0))endCheck();else if(last)lastUI();else endCheck();break}
+case'chombo':CH={i:null};chUI();break;
+case'chok':{const i=CH.i,d=dealer(),lab=kname();hide();commit(()=>{for(let j=0;j<4;j++){if(j===i)continue;const a=(i===d||j===d)?4000:2000;S.s[j]+=a;S.s[i]-=a}for(let j=0;j<4;j++)if(S.r[j]){S.s[j]+=1000;S.t--;S.r[j]=0}},`${lab} チョンボ（${S.n[i]}）`);break}
+case'lastend':resUI(true);break;
+case'lastcont':hide();commit(()=>{S.k--},'親ノーテン：連荘で続行');break;
+case'rec':RV={sk:null,dc:null,msg:''};recUI();break;
+case'rback':RV.sk=null;RV.dc=null;RV.msg='';recUI();break;
+case'rcopy':{const c=sess().find(x=>x.k===RV.sk);if(!c)break;const tx=tsv(srows(c))+'\n\n'+tsv(grows(c));(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{RV.msg='コピーしました。スプレッドシートに貼り付けてください';recUI()}).catch(()=>{RV.msg='コピーできませんでした。CSV保存を使ってください';recUI()});break}
+case'rcsv':{const c=sess().find(x=>x.k===RV.sk);if(!c)break;const bl=new Blob(['\uFEFF'+csv(grows(c))],{type:'text/csv'}),nmf='tenbo_'+c.d+'.csv';try{const f=new File([bl],nmf,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});break}}catch(_){}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=nmf;document.body.appendChild(a);a.click();a.remove();RV.msg='CSVを保存しました';recUI();break}
+}
+});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
