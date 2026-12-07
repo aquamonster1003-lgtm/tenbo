@@ -12,6 +12,7 @@ function mapLabel(l,map){
  let m=s.match(/^(?:red|aka|r)[-_ ]?([0-9])[-_ ]?([a-z]+)$/)||s.match(/^([0-9])[-_ ]?([a-z]+?)[-_ ]?(?:r|red|aka)$/);
  const red=!!m;
  if(!m)m=s.match(/^([0-9])[-_ ]?([a-z]+)$/);
+ if(!m){const q=s.match(/^([a-z]+)[-_ ]?([0-9])$/);if(q)m=[0,q[2],q[1]]}
  if(!m)return -1;
  const n=+m[1],su=m[2];
  if(su==='z'||su==='honor')return n>=1&&n<=7?27+n-1:-1;
