@@ -1,6 +1,9 @@
 {
   "file": "model.onnx",
-  "size": 640,
+  "size": [
+    256,
+    640
+  ],
   "conf": 0.45,
   "iou": 0.5,
   "format": "v8",
