@@ -249,7 +249,7 @@ function handUI(){const w=W,cx=w.ws[w.cur],Q=cx.hd,x={mode:w.mode,dealer:cx.i===
 const ch=(t,r)=>`<button class="${tcls(t)}" data-rm="${r}">${tinner(t)}</button>`,none='<span class="lg">未入力</span>';
 const mc=m=>{const a=m.k==='s'?[m.t,m.t+1,m.t+2]:Array(m.k==='p'?3:4).fill(m.t);return a.map(t=>`<span class="${tcls(t)}">${tinner(t)}</span>`).join('')};
 let h=`<h3>${esc(S.n[cx.i])}　${tsumo?'ツモ':'ロン'}の手牌</h3><button data-m="cam" style="width:100%;margin-top:4px">カメラで読み取る</button><p>手牌 ${Q.t.length}/${need}（タップで削除）</p><div>${Q.t.map((t,i)=>ch(t,'t'+i)).join('')||none}</div><p>和了牌</p><div>${Q.a!==null?ch(Q.a,'a'):none}</div>`;
-if(Q.m.length)h+='<p>鳴き</p><div>'+Q.m.map((m,i)=>`<button class="mg" data-rm="m${i}">${mc(m)}</button>`).join('')+'</div>';
+if(Q.m.length)h+='<p>鳴き</p><div>'+Q.m.map((m,i)=>`<button class="mg" data-rm="m${i}">${mc(m)}</button>`+(m.k==='m'||m.k==='a'?`<button data-kt="${i}" style="padding:6px 8px;font-size:13px;margin-right:6px">${m.k==='a'?'暗槓':'明槓'}</button>`:'')).join('')+'</div>';
 if(Q.di.length)h+='<p>ドラ表示牌</p><div>'+Q.di.map((t,i)=>ch(t,'d'+i)).join('')+'</div>';
 if(Q.ui.length)h+='<p>裏ドラ表示牌</p><div>'+Q.ui.map((t,i)=>ch(t,'u'+i)).join('')+'</div>';
 h+='<p>牌を入力する先（手牌が埋まると次は和了牌）</p><div class="g c4">'+[['t','手牌'],['s','チー'],['p','ポン'],['m','明槓'],['a','暗槓'],['d','ドラ表示'],['u','裏ドラ表示']].map(([k,l])=>`<button data-pt="${k}" class="${Q.tg===k?'on':''}">${l}</button>`).join('')+'</div><p></p><div class="pad9">';
@@ -270,19 +270,46 @@ function camStop(){CAM.on=false;if(CAM.stream)CAM.stream.getTracks().forEach(t=>
 function camCrop(v,D){const vw=v.videoWidth,vh=v.videoHeight,ch=Math.min(vh,Math.round(vw/(D.W/D.H)));return{x:0,y:Math.round((vh-ch)/2),w:vw,h:ch}}
 function camDraw(r,cr){const v=$('#cv'),c=$('#co'),w=c.clientWidth,h=c.clientHeight;c.width=w;c.height=h;const x=c.getContext('2d'),sc=Math.min(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*sc)/2,oy=(h-v.videoHeight*sc)/2;
 x.setLineDash([8,6]);x.lineWidth=2;x.strokeStyle='#ffffffcc';x.strokeRect(ox+cr.x*sc,oy+cr.y*sc,cr.w*sc,cr.h*sc);x.setLineDash([]);
-x.font='bold 16px sans-serif';x.fillStyle='#ffd54a';x.strokeStyle='#ffd54a';
-r.forEach(q=>{const b=q.box;x.strokeRect(ox+b[0]*sc,oy+b[1]*sc,(b[2]-b[0])*sc,(b[3]-b[1])*sc);x.fillText(tlab(q.id),ox+b[0]*sc,oy+b[1]*sc-4)})}
-function vote(hs){const out=[];for(let i=0;i<hs[0].length;i++){const m={};hs.forEach(h=>m[h[i]]=(m[h[i]]||0)+1);out.push(+Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0])}return out}
+x.font='bold 16px sans-serif';
+r.forEach(q=>{const b=q.box,col=q.role==='meld'?'#4dd0e1':q.role==='agari'?'#ff9f43':'#ffd54a';x.fillStyle=x.strokeStyle=col;x.strokeRect(ox+b[0]*sc,oy+b[1]*sc,(b[2]-b[0])*sc,(b[3]-b[1])*sc);x.fillText(tlab(q.id),ox+b[0]*sc,oy+b[1]*sc-4)})}
 function camFill(ids){const Q=W.ws[W.cur].hd,need=13-3*Q.m.length;camStop();ids=ids.slice(0,need+1);Q.t=ids.slice(0,need).sort((a,b)=>tkey(a)-tkey(b));Q.a=ids.length>need?ids[need]:null;Q.tg='t';handUI()}
-async function camLoop(){const D=window.TileDetector,v=$('#cv'),need=14-3*W.ws[W.cur].hd.m.length;
+function camFillS(st){const Q=W.ws[W.cur].hd;camStop();Q.t=st.hand.slice().sort((a,b)=>tkey(a)-tkey(b));Q.a=st.agari;if(st.melds)Q.m=st.melds.map(m=>({k:m.k,t:m.t,r:0}));Q.tg='t';handUI()}
+// 牌を段（行）に分ける。上の段から順に、各段は左から右の順
+function camRows(r){if(!r.length)return[];const hs=r.map(q=>q.box[3]-q.box[1]).sort((a,b)=>a-b),mh=hs[Math.floor(hs.length/2)]||1,cy=q=>(q.box[1]+q.box[3])/2,s=r.slice().sort((a,b)=>cy(a)-cy(b)),rows=[[s[0]]];
+for(let i=1;i<s.length;i++){const l=rows[rows.length-1],av=l.reduce((t,q)=>t+cy(q),0)/l.length;if(cy(s[i])-av>mh*0.7)rows.push([s[i]]);else l.push(s[i])}
+return rows.map(rw=>rw.sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]))}
+// 鳴きの段を、槓子・刻子・順子に分ける（左から順に。決められなければ null）
+function parseMelds(ids){const n=ids.length,N=ids.map(nm);
+function go(i){if(i===n)return[];const a=N[i];
+if(i+4<=n&&N[i+1]===a&&N[i+2]===a&&N[i+3]===a){const q=go(i+4);if(q)return[{k:'m',t:a},...q]}
+if(i+3<=n&&N[i+1]===a&&N[i+2]===a){const q=go(i+3);if(q)return[{k:'p',t:a},...q]}
+if(i+3<=n){const t=[a,N[i+1],N[i+2]].sort((x,y)=>x-y);if(t[2]<27&&Math.floor(t[0]/9)===Math.floor(t[2]/9)&&t[1]===t[0]+1&&t[2]===t[0]+2){const q=go(i+3);if(q)return[{k:'s',t:t[0]},...q]}}
+return null}
+return go(0)}
+// 読み取り結果を、手牌・和了牌・鳴きに振り分ける
+function camAnalyze(r,reg){const rows=camRows(r),cnt=r.length;r.forEach(q=>q.role='hand');
+if(!cnt)return{ok:false,msg:'牌が見つかりません'};
+if(rows.length===1){const need=14-3*reg;if(cnt!==need)return{ok:false,msg:`認識 ${cnt}/${need}枚`};
+rows[0][cnt-1].role='agari';return{ok:true,hand:rows[0].slice(0,cnt-1).map(q=>q.id),agari:rows[0][cnt-1].id,melds:null,label:`手牌${cnt}枚（和了牌を含む）`}}
+if(rows.length===2){const c=[];
+[0,1].forEach(hi=>{const H=rows[hi],M=rows[1-hi],ml=parseMelds(M.map(q=>q.id));
+if(ml&&H.length>=2&&H.length+3*ml.length===14){const g=H[H.length-1].box[0]-H[H.length-2].box[2];c.push({hi,H,M,ml,g})}});
+if(!c.length)return{ok:false,msg:`${rows[0].length}枚＋${rows[1].length}枚。鳴きの段が読み取れません`};
+c.sort((x,y)=>y.g-x.g);const z=c[0];z.H[z.H.length-1].role='agari';z.M.forEach(q=>q.role='meld');
+return{ok:true,hand:z.H.slice(0,-1).map(q=>q.id),agari:z.H[z.H.length-1].id,melds:z.ml,label:`手牌${z.H.length}枚＋鳴き${z.ml.length}組（${z.ml.map(m=>({s:'チー',p:'ポン',m:'槓'}[m.k])).join('・')}）`}}
+return{ok:false,msg:`${rows.length}段に分かれています。手牌と鳴きの2段にしてください`}}
+const camKey=a=>JSON.stringify([a.hand.slice().sort((x,y)=>x-y),a.agari,a.melds?a.melds.map(m=>m.k+m.t):null]);
+async function camLoop(){const D=window.TileDetector,v=$('#cv'),reg=W.ws[W.cur].hd.m.length;
 while(CAM.on){if(v.videoWidth){const cr=camCrop(v,D),t0=performance.now();let r;try{r=await D.detect(v,cr)}catch(e){camSay('認識エラー：'+e.message);return}
 if(!CAM.on)return;const ms=Math.round(performance.now()-t0);
-r.sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]);CAM.res=r;camDraw(r,cr);
-if(r.length===need){CAM.hist.push(r.map(q=>q.id));if(CAM.hist.length>5)CAM.hist.shift()}
-camSay(`認識 ${r.length}/${need}枚　処理 ${ms}ms　点線の枠に手牌を横一列で入れてください`);
-if(CAM.hist.length>=3){camFill(vote(CAM.hist));return}}
+const an=camAnalyze(r,reg);CAM.res=r;CAM.an=an;camDraw(r,cr);
+if(an.ok){CAM.hist.push({key:camKey(an),an});if(CAM.hist.length>6)CAM.hist.shift();
+const m={};CAM.hist.forEach(h=>m[h.key]=(m[h.key]||0)+1);const top=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];
+camSay(`${an.label}　確認中 ${top[1]}/3　処理 ${ms}ms`);
+if(top[1]>=3){camFillS(CAM.hist.find(h=>h.key===top[0]).an);return}}
+else camSay(`${an.msg}　処理 ${ms}ms　点線の枠に、手牌の段と（あれば）鳴きの段を入れてください`)}
 await new Promise(q=>setTimeout(q,60))}}
-async function camOpen(){CAM.hist=[];CAM.res=[];CAM.demo=false;$('#cam').classList.add('show');camSay('カメラを起動しています…');
+async function camOpen(){CAM.hist=[];CAM.res=[];CAM.an=null;CAM.demo=false;$('#cam').classList.add('show');camSay('カメラを起動しています…');
 try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=$('#cv');v.srcObject=CAM.stream;await v.play()}
 catch(e){camSay('カメラを使えませんでした（'+(e.name||'')+'）。ブラウザのカメラ許可を確認してください');return}
 CAM.on=true;
@@ -297,6 +324,7 @@ if(D.a){const i=+D.i;if(D.a==='f')commit(()=>{S.st[i].f++});else if(D.a==='r')co
 else{W={mode:D.a,loser:null,ws:[{i,han:null,fu:30}],cur:0};winUI()}return}
 if(W){const x=W.ws[W.cur];
 if(W.hv){const Q=x.hd;
+if(D.kt!==undefined){const m=Q.m[+D.kt];if(m&&(m.k==='m'||m.k==='a'))m.k=m.k==='a'?'m':'a';handUI();return}
 if(D.pt){Q.tg=D.pt;handUI();return}
 if(D.tl!==undefined){addTile(Q,+D.tl);handUI();return}
 if(D.rm){rmTile(Q,D.rm);handUI();return}
@@ -331,7 +359,7 @@ case'ngok':{syncNG();const c=NG,n=S.n;hide();commit(()=>{Object.assign(S,init(c.
 case'hand':{const x=W.ws[W.cur];if(!x.hd)x.hd=newHd(x.i);W.hv=true;$('#sheet').scrollTop=0;handUI();break}
 case'cam':camOpen();break;
 case'camx':camStop();break;
-case'camfill':if(W&&W.hv)camFill(CAM.demo?DEMO:CAM.res.map(q=>q.id));break;
+case'camfill':if(W&&W.hv){if(!CAM.demo&&CAM.an&&CAM.an.ok)camFillS(CAM.an);else camFill(CAM.demo?DEMO:CAM.res.slice().sort((a,b)=>a.box[0]+a.box[2]-b.box[0]-b.box[2]).map(q=>q.id))}break;
 case'hback':W.hv=false;$('#sheet').scrollTop=0;winUI();break;
 case'huse':{const x=W.ws[W.cur],w=W,R=analyze(x.hd,{mode:w.mode,dealer:x.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(x.i-dealer()+4)%4});if(R.err)break;x.han=R.han;x.fu=R.fu;x.sy=R.names.map(n=>n[0]+(n[1]==='役満'?'':'　'+n[1]+'翻')).join('<br>');x.sm=tot(R);w.hv=false;$('#sheet').scrollTop=0;winUI();break}
 case'rmw':W.ws.splice(W.cur,1);W.cur=Math.min(W.cur,W.ws.length-1);winUI();break;
