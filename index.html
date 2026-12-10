@@ -31,7 +31,7 @@ input,select{caret-color:#ffd54a;user-select:text;font:inherit;width:100%;paddin
 .bt .r.on{background:#ffd54a;color:#3a2b00}
 .mid{grid-area:m;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;background:#08201a;border-radius:16px;padding:8px}
 .mid .info{line-height:1.5}.mid b{font-size:24px}.mid small{opacity:.9;font-size:14px}
-.mid button{background:#1c3d31;padding:14px 6px}
+.mid button{background:#1c3d31;padding:14px 4px;white-space:nowrap;font-size:15px}
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
 #modal.show{display:flex}
 .sheet{width:100%;max-height:92%;overflow:auto;background:#123c2e;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -54,6 +54,12 @@ input:focus{outline:2px solid #ffd54a;outline-offset:1px}input::selection{backgr
 #cam{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #cam.show{display:flex}#camv{position:relative;flex:1;min-height:0}#camv video,#camv canvas{position:absolute;inset:0;width:100%;height:100%}#camv video{object-fit:contain}
 #cs{padding:8px 12px;text-align:center;font-size:15px;min-height:44px}#cb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 12px}
+.sh,.sr{display:grid;grid-template-columns:28px minmax(0,1fr) 72px repeat(4,40px);gap:3px;align-items:stretch;margin-top:4px}
+.sh{font-size:11px;text-align:center;line-height:1.3;align-items:end;opacity:.9}
+.sr>div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;padding:6px 0;color:#f3ead3;background:#14503c;min-height:54px;text-align:center}
+.sr .c-k{background:#f3ead3;color:#1a1a1a;font-size:22px;font-weight:700;box-shadow:0 2px 0 #b9ad8a}.sr .c-k.g1{background:#ffd54a;color:#3a2b00;box-shadow:0 2px 0 #b8941c}.sr .c-n{font-size:14px;font-weight:700;align-items:flex-start;padding-left:6px;word-break:break-all}
+.sr .c-s{background:#1b6149;font-size:19px;font-weight:700}.sr .c-r b{color:#ffd54a}.sr small.pp{color:#9be3b9}.sr small.pm{color:#ffb4a8}.sr .c-r small,.sr .c-w small{opacity:.85}
+.sr b{font-size:20px;line-height:1.1}.sr small{font-size:11px;line-height:1.2;white-space:nowrap}.sr .c-w small{font-size:10px}.sr .c-s small{font-size:12px}
 </style></head><body>
 <div id="app">
 <div class="cell" id="c2" style="grid-area:t"></div>
@@ -67,17 +73,18 @@ input:focus{outline:2px solid #ffd54a;outline-offset:1px}input::selection{backgr
 <script>
 const $=s=>document.querySelector(s),W4=['東','南','西','北'],KEY='tenbo1';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const init=(o=25000,g='h',n,c={})=>({n:n||['A','B','C','D'],s:[o,o,o,o],r:[0,0,0,0],k:0,h:0,t:0,g,o,kg:!!c.kg,tb:c.tb===undefined?true:!!c.tb,u:c.u||[10,20],rt:c.rt||30000,lb:c.lb||'',gid:Date.now(),log:[]});
+const newSt=()=>[0,1,2,3].map(()=>({r:0,rs:0,w:0,wt:0,d:0,f:0}));
+const init=(o=25000,g='h',n,c={})=>({n:n||['A','B','C','D'],s:[o,o,o,o],r:[0,0,0,0],k:0,h:0,t:0,g,o,kg:!!c.kg,tb:c.tb===undefined?true:!!c.tb,u:c.u||[10,20],rt:c.rt||30000,lb:c.lb||'',gid:Date.now(),st:newSt(),log:[]});
 let S=init(),stack=[],W=null,T=null,NG=null,CH=null,RV=null,NM=[0,0,0,0];
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d){S=d.S;stack=d.stack||[]}}catch(e){}
-const fix=()=>{S.g=S.g||'h';S.o=S.o||25000;S.kg=!!S.kg;if(S.tb===undefined)S.tb=true;S.u=S.u||[10,20];S.rt=S.rt||30000;S.lb=S.lb||'';S.gid=S.gid||Date.now()};fix();
+const fix=()=>{S.g=S.g||'h';S.o=S.o||25000;S.kg=!!S.kg;if(S.tb===undefined)S.tb=true;S.u=S.u||[10,20];S.rt=S.rt||30000;S.lb=S.lb||'';S.gid=S.gid||Date.now();if(!S.st||S.st.length!==4)S.st=newSt();S.st.forEach(x=>{if(x.rs===undefined)x.rs=0})};fix();
 const limit=()=>S.g==='t'?4:8,ended=()=>S.k>=limit()||(S.tb&&S.s.some(v=>v<0));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,stack:stack.slice(-60)}))}catch(e){}};
 const dealer=()=>S.k%4;
 const kname=()=>W4[Math.floor(S.k/4)%4]+(S.k%4+1)+'局';
 function commit(fn,msg){stack.push(JSON.stringify(S));if(stack.length>60)stack.shift();fn();if(msg)S.log.push(msg);render();save()}
 function undo(){if(!stack.length)return;S=JSON.parse(stack.pop());fix();if(!ended()){const a=recs();if(a.some(x=>x.id===S.gid))saveRecs(a.filter(x=>x.id!==S.gid))}render();save()}
-function card(i){const d=dealer();return `<div class="card${S.r[i]?' ri':''}"><div class="hd"><span class="wd${i===d?' dl':''}">${W4[(i-d+4)%4]}</span><span class="nm">${esc(S.n[i])}</span></div><div class="sc">${S.s[i]}</div><div class="bt"><button class="r${S.r[i]?' on':''}" data-a="r" data-i="${i}">リーチ</button><button data-a="t" data-i="${i}">ツモ</button><button data-a="o" data-i="${i}">ロン</button></div></div>`}
+function card(i){const d=dealer();return `<div class="card${S.r[i]?' ri':''}"><div class="hd"><span class="wd${i===d?' dl':''}">${W4[(i-d+4)%4]}</span><span class="nm">${esc(S.n[i])}</span></div><div class="sc">${S.s[i]}</div><div class="bt"><button class="r${S.r[i]?' on':''}" data-a="r" data-i="${i}">リーチ</button><button data-a="t" data-i="${i}">ツモ</button><button data-a="o" data-i="${i}">ロン</button><button data-a="f" data-i="${i}">副露${S.st[i].f||''}</button></div></div>`}
 function render(){for(let i=0;i<4;i++)$('#c'+i).innerHTML=card(i);
 $('#info').innerHTML=`<b>${kname()}</b><br><small>供託 ${S.t}<br>本場 ${S.h}<br>${S.g==='t'?'東風戦':'半荘戦'}</small>`}
 function show(h){const sh=$('#sheet'),st=sh.scrollTop;sh.innerHTML=h;sh.scrollTop=st;$('#modal').classList.add('show')}
@@ -127,7 +134,7 @@ show(`<h3>新しい対局</h3><p>会の名前（任意。成績は日付＋こ�
 function pts(){const o=[0,1,2,3].sort((a,b)=>S.s[b]-S.s[a]||a-b),um=[S.u[1],S.u[0],-S.u[0],-S.u[1]],p=[0,0,0,0],rk=[0,0,0,0];o.forEach((i,r)=>{p[i]=Math.round(((S.s[i]-S.rt)/1000+um[r]+(r===0?(S.rt-S.o)*4/1000:0))*10)/10;rk[i]=r+1});return{o,p,rk}}
 const RKEY='tenbo_rec',recs=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}},saveRecs=a=>{try{localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}};
 const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
-function recAdd(p,rk){const a=recs(),r={id:S.gid,d:today(),lb:S.lb||'',g:S.g,n:S.n.slice(),s:S.s.slice(),p,rk,ts:Date.now()},i=a.findIndex(x=>x.id===r.id);if(i>=0){r.d=a[i].d;a[i]=r}else a.push(r);saveRecs(a)}
+function recAdd(p,rk){const a=recs(),r={id:S.gid,d:today(),lb:S.lb||'',g:S.g,n:S.n.slice(),s:S.s.slice(),p,rk,st:S.st.map(x=>({...x})),ts:Date.now()},i=a.findIndex(x=>x.id===r.id);if(i>=0){r.d=a[i].d;a[i]=r}else a.push(r);saveRecs(a)}
 function resUI(end){const{o,p,rk}=pts();if(end)recAdd(p,rk);show(`<h3>${end?'対局終了':'現在の順位'}</h3><div class="lg" style="font-size:18px">`+o.map((i,r)=>`${r+1}位　${esc(S.n[i])}　${S.s[i]}点　<b>${p[i]>=0?'+':''}${p[i].toFixed(1)}</b>`).join('<br>')+`</div><p>右の数字はウマ・オカ込みの精算ポイントです。${end?'この対局は成績に記録しました。':''}</p>`+(end?'<div class="g c2"><button data-m="x">閉じる</button><button class="pri" data-m="rec">成績を見る</button></div>':'<button data-m="x" style="width:100%">閉じる</button>'))}
 const endCheck=()=>{if(ended())resUI(true)};
 function chUI(){const d=dealer();let h='<h3>チョンボ</h3><p>チョンボした人</p><div class="g c2">'+[0,1,2,3].map(i=>`<button data-ch="${i}" class="${CH.i===i?'on':''}">${esc(S.n[i])}</button>`).join('')+'</div>';
@@ -137,15 +144,26 @@ function lastUI(){show('<h3>オーラス　親ノーテン流局</h3><p>この�
 function sess(){const m={};recs().forEach(r=>{const k=r.d+'|'+r.lb;(m[k]=m[k]||{k,d:r.d,lb:r.lb,rs:[]}).rs.push(r)});Object.values(m).forEach(x=>x.rs.sort((a,b)=>a.ts-b.ts));return Object.values(m).sort((a,b)=>b.d.localeCompare(a.d)||b.rs[b.rs.length-1].ts-a.rs[a.rs.length-1].ts)}
 const r1=v=>Math.round(v*10)/10,sgn=v=>(v>=0?'+':'')+v.toFixed(1);
 function summ(ss){const m={};ss.rs.forEach(r=>[0,1,2,3].forEach(i=>{const a=m[r.n[i]]=m[r.n[i]]||{g:0,p:0,sr:0,c:[0,0,0,0]};a.g++;a.p+=r.p[i];a.sr+=r.rk[i];a.c[r.rk[i]-1]++}));return Object.entries(m).sort((a,b)=>b[1].p-a[1].p)}
-function grows(ss){const g=[['日付','会','対局','種別','順位','名前','点数','pt']];ss.rs.forEach((r,n)=>[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).forEach(i=>g.push([r.d,r.lb,n+1,r.g==='t'?'東風':'半荘',r.rk[i],r.n[i],r.s[i],r.p[i]])));return g}
+function grows(ss){const g=[['日付','会','対局','種別','順位','名前','点数','pt','リーチ','リーチ成功','和了','放銃','副露']];ss.rs.forEach((r,n)=>[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).forEach(i=>g.push([r.d,r.lb,n+1,r.g==='t'?'東風':'半荘',r.rk[i],r.n[i],r.s[i],r.p[i],...(r.st?[r.st[i].r,r.st[i].rs===undefined?'':r.st[i].rs,r.st[i].w,r.st[i].d,r.st[i].f]:['','','','',''])])));return g}
 function srows(ss){return[['名前','対局数','合計pt','平均順位','1位','2位','3位','4位']].concat(summ(ss).map(([n,a])=>[n,a.g,r1(a.p),(a.sr/a.g).toFixed(2),...a.c]))}
 const tsv=a=>a.map(r=>r.join('\t')).join('\n'),csv=a=>a.map(r=>r.map(v=>{v=String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+function statUI(c,gi){const r=c.rs[gi],o=[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]),has=!!r.st;
+const na='<b>–</b>';
+let h=`<h3>第${gi+1}戦のスタッツ</h3><div class="lg">${c.d}${c.lb?'　'+esc(c.lb):''}（${r.g==='t'?'東風戦':'半荘戦'}）</div>`;
+h+='<div class="sh" style="margin-top:10px"><div>順位</div><div>名前</div><div>最終スコア<br>（pt）</div><div>リーチ<br>（成功）</div><div>和了</div><div>放銃</div><div>副露</div></div>';
+h+=o.map(i=>{const t=r.st&&r.st[i];
+return `<div class="sr"><div class="c-k${r.rk[i]===1?' g1':''}">${r.rk[i]}</div><div class="c-n">${esc(r.n[i])}</div><div class="c-s">${r.s[i]}<small class="${r.p[i]>=0?'pp':'pm'}">${sgn(r.p[i])}</small></div>`+
+(t?`<div class="c-r"><b>${t.r}</b><small>${t.rs===undefined?'–':t.rs}</small></div><div class="c-w"><b>${t.w}</b>${t.w?`<small>ツ${t.wt} ロ${t.w-t.wt}</small>`:''}</div><div class="c-d"><b>${t.d}</b></div><div class="c-f"><b>${t.f}</b></div>`
+:`<div class="c-r">${na}</div><div class="c-w">${na}</div><div class="c-d">${na}</div><div class="c-f">${na}</div>`)+'</div>'}).join('');
+h+=has?'<p>リーチの下の数字は、リーチをかけた局で和了できた回数です。副露は、対局中に「副露」ボタンを押した回数です。</p>':'<p>この対局は、スタッツの記録機能を追加する前のものです。最終スコアだけが残っています。</p>';
+h+='<div class="g c2" style="margin-top:12px"><button data-m="gback">対局の一覧へ</button><button data-m="x">閉じる</button></div>';show(h)}
 function recUI(){const ss=sess();let h='<h3>成績</h3>';
 if(!RV.sk){h+=ss.length?'<div class="g" style="grid-template-columns:1fr">'+ss.map(x=>`<button data-sk="${esc(x.k)}">${x.d}${x.lb?'　'+esc(x.lb):''}（${x.rs.length}戦）</button>`).join('')+'</div>':'<p>まだ記録がありません。対局が終了すると自動で記録されます。</p>';
 h+='<div class="pv"></div><button data-m="x" style="width:100%">閉じる</button>';show(h);return}
 const c=ss.find(x=>x.k===RV.sk);if(!c){RV.sk=null;recUI();return}
+if(RV.gd){const gi=c.rs.findIndex(x=>String(x.id)===RV.gd);if(gi>=0){statUI(c,gi);return}RV.gd=null}
 h=`<h3>${c.d}${c.lb?'　'+esc(c.lb):''}</h3><table class="tb"><tr><th>名前</th><th>戦</th><th>合計pt</th><th>平均</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>`+summ(c).map(([n,a])=>`<tr><td>${esc(n)}</td><td>${a.g}</td><td><b>${sgn(r1(a.p))}</b></td><td>${(a.sr/a.g).toFixed(2)}</td>${a.c.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</table>';
-h+='<p>対局ごと</p>'+c.rs.map((r,n)=>`<div class="lg">第${n+1}戦（${r.g==='t'?'東風':'半荘'}）<br>`+[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).map(i=>`${r.rk[i]}位 ${esc(r.n[i])} ${r.s[i]}点 ${sgn(r.p[i])}`).join('<br>')+`<br><button data-delg="${r.id}" style="padding:6px 10px;margin-top:4px">${RV.dc===String(r.id)?'もう一度押すと削除':'この対局を削除'}</button></div>`).join('');
+h+='<p>対局ごと</p>'+c.rs.map((r,n)=>`<div class="lg">第${n+1}戦（${r.g==='t'?'東風':'半荘'}）<br>`+[0,1,2,3].sort((a,b)=>r.rk[a]-r.rk[b]).map(i=>`${r.rk[i]}位 ${esc(r.n[i])} ${r.s[i]}点 ${sgn(r.p[i])}`).join('<br>')+`<br><button data-delg="${r.id}" style="padding:6px 10px;margin-top:4px">${RV.dc===String(r.id)?'もう一度押すと削除':'この対局を削除'}</button> <button data-gd="${r.id}" style="padding:6px 10px;margin-top:4px">詳しいスタッツ</button></div>`).join('');
 h+=`<div class="pv" style="font-size:15px">${RV.msg||''}</div><div class="g c2"><button data-m="rcopy">表をコピー</button><button data-m="rcsv">CSVで保存</button></div><div class="g c2" style="margin-top:8px"><button data-m="rback">一覧へ</button><button data-m="x">閉じる</button></div>`;show(h)}
 // ---- 手牌入力・役判定
 const nm=t=>t>=34?[4,13,22][t-34]:t,nxt=t=>t<27?(t%9===8?t-8:t+1):t<31?(t===30?27:t+1):(t===33?31:t+1);
@@ -275,7 +293,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&CAM.on)cam
 // ---- イベント
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
 try{if(navigator.wakeLock&&!window._wl)navigator.wakeLock.request('screen').then(l=>window._wl=l).catch(()=>{})}catch(_){}
-if(D.a){const i=+D.i;if(D.a==='r')commit(()=>{if(S.r[i]){S.r[i]=0;S.s[i]+=1000;S.t--}else{S.r[i]=1;S.s[i]-=1000;S.t++}},`${kname()} ${S.n[i]} リーチ${S.r[i]?'取消':''}`);
+if(D.a){const i=+D.i;if(D.a==='f')commit(()=>{S.st[i].f++});else if(D.a==='r')commit(()=>{if(S.r[i]){S.r[i]=0;S.s[i]+=1000;S.t--;S.st[i].r--}else{S.r[i]=1;S.s[i]-=1000;S.t++;S.st[i].r++}},`${kname()} ${S.n[i]} リーチ${S.r[i]?'取消':''}`);
 else{W={mode:D.a,loser:null,ws:[{i,han:null,fu:30}],cur:0};winUI()}return}
 if(W){const x=W.ws[W.cur];
 if(W.hv){const Q=x.hd;
@@ -293,6 +311,7 @@ if(D.f){x.sy='';x.fu=+D.f;winUI();return}}
 if(NG&&(D.ng||D.no||D.um||D.kg!==undefined||D.tb!==undefined)){syncNG();if(D.ng)NG.g=D.ng;if(D.no)NG.o=+D.no;if(D.um)NG.u=D.um.split(',').map(Number);if(D.kg!==undefined)NG.kg=D.kg==='1';if(D.tb!==undefined)NG.tb=D.tb==='1';ngUI();return}
 if(CH&&D.ch!==undefined){CH.i=+D.ch;chUI();return}
 if(RV&&D.sk!==undefined){RV.sk=D.sk;RV.dc=null;RV.msg='';recUI();return}
+if(RV&&D.gd!==undefined){RV.gd=D.gd;recUI();return}
 if(RV&&D.delg!==undefined){if(RV.dc===D.delg){saveRecs(recs().filter(x=>String(x.id)!==D.delg));RV.dc=null}else RV.dc=D.delg;recUI();return}
 if(T&&D.nm!==undefined){NM[+D.nm]^=1;ryuUI();return}
 if(T&&D.tp!==undefined){T[+D.tp]^=1;ryuUI();return}
@@ -317,16 +336,17 @@ case'hback':W.hv=false;$('#sheet').scrollTop=0;winUI();break;
 case'huse':{const x=W.ws[W.cur],w=W,R=analyze(x.hd,{mode:w.mode,dealer:x.i===dealer(),bk:Math.floor(S.k/4)%4,jk:(x.i-dealer()+4)%4});if(R.err)break;x.han=R.han;x.fu=R.fu;x.sy=R.names.map(n=>n[0]+(n[1]==='役満'?'':'　'+n[1]+'翻')).join('<br>');x.sm=tot(R);w.hv=false;$('#sheet').scrollTop=0;winUI();break}
 case'rmw':W.ws.splice(W.cur,1);W.cur=Math.min(W.cur,W.ws.length-1);winUI();break;
 case'editok':{const n=[0,1,2,3].map(i=>$('#en'+i).value.trim()||S.n[i]),s=[0,1,2,3].map(i=>parseInt($('#es'+i).value)||0),k=+$('#ek').value,h=parseInt($('#eh').value)||0,t=parseInt($('#et').value)||0;hide();commit(()=>{S.n=n;S.s=s;S.k=k;S.h=h;S.t=t},'手動修正');break}
-case'win':{const w=W,ca=calcAll(),d=dealer(),lab=kname(),ws=w.ws.map(x=>({...x})),ren=ws.some(x=>x.i===d);hide();commit(()=>{ca.dl.forEach((v,j)=>S.s[j]+=v);S.t=0;S.r=[0,0,0,0];if(ren)S.h++;else{S.k++;S.h=0}},`${lab} ${ws.map((x,k)=>S.n[x.i]+' '+hl(x)+' '+ca.rs[k].txt).join('、')} ${w.mode==='o'?'ロン('+S.n[w.loser]+')':'ツモ'}`);endCheck();break}
+case'win':{const w=W,ca=calcAll(),d=dealer(),lab=kname(),ws=w.ws.map(x=>({...x})),ren=ws.some(x=>x.i===d);hide();commit(()=>{ca.dl.forEach((v,j)=>S.s[j]+=v);ws.forEach(x=>{S.st[x.i].w++;if(S.r[x.i])S.st[x.i].rs++;if(w.mode==='t')S.st[x.i].wt++});if(w.mode==='o')S.st[w.loser].d++;S.t=0;S.r=[0,0,0,0];if(ren)S.h++;else{S.k++;S.h=0}},`${lab} ${ws.map((x,k)=>S.n[x.i]+' '+hl(x)+' '+ca.rs[k].txt).join('、')} ${w.mode==='o'?'ロン('+S.n[w.loser]+')':'ツモ'}`);endCheck();break}
 case'ryuok':{const t=T.slice(),nv=NM.slice(),ng=nv.some(v=>v),n=t.reduce((a,b)=>a+b,0),d=dealer(),lab=kname(),last=!t[d]&&S.k+1>=limit(),who=nv.map((v,i)=>v?S.n[i]:'').filter(Boolean).join('・');hide();
 commit(()=>{if(ng)nv.forEach((v,i)=>{if(!v)return;for(let j=0;j<4;j++){if(j===i)continue;const a=(i===d||j===d)?4000:2000;S.s[j]-=a;S.s[i]+=a}});else if(n>0&&n<4)for(let i=0;i<4;i++)S.s[i]+=t[i]?3000/n:-3000/(4-n);S.r=[0,0,0,0];S.h++;if(!t[d])S.k++},ng?`${lab} 流し満貫（${who}）`:`${lab} 流局（テンパイ${n}人）`);
 if(S.tb&&S.s.some(v=>v<0))endCheck();else if(last)lastUI();else endCheck();break}
 case'chombo':CH={i:null};chUI();break;
-case'chok':{const i=CH.i,d=dealer(),lab=kname();hide();commit(()=>{for(let j=0;j<4;j++){if(j===i)continue;const a=(i===d||j===d)?4000:2000;S.s[j]+=a;S.s[i]-=a}for(let j=0;j<4;j++)if(S.r[j]){S.s[j]+=1000;S.t--;S.r[j]=0}},`${lab} チョンボ（${S.n[i]}）`);break}
+case'chok':{const i=CH.i,d=dealer(),lab=kname();hide();commit(()=>{for(let j=0;j<4;j++){if(j===i)continue;const a=(i===d||j===d)?4000:2000;S.s[j]+=a;S.s[i]-=a}for(let j=0;j<4;j++)if(S.r[j]){S.s[j]+=1000;S.t--;S.r[j]=0;S.st[j].r--}},`${lab} チョンボ（${S.n[i]}）`);break}
 case'lastend':resUI(true);break;
 case'lastcont':hide();commit(()=>{S.k--},'親ノーテン：連荘で続行');break;
-case'rec':RV={sk:null,dc:null,msg:''};recUI();break;
-case'rback':RV.sk=null;RV.dc=null;RV.msg='';recUI();break;
+case'rec':RV={sk:null,dc:null,msg:'',gd:null};recUI();break;
+case'gback':RV.gd=null;recUI();break;
+case'rback':RV.gd=null;RV.sk=null;RV.dc=null;RV.msg='';recUI();break;
 case'rcopy':{const c=sess().find(x=>x.k===RV.sk);if(!c)break;const tx=tsv(srows(c))+'\n\n'+tsv(grows(c));(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{RV.msg='コピーしました。スプレッドシートに貼り付けてください';recUI()}).catch(()=>{RV.msg='コピーできませんでした。CSV保存を使ってください';recUI()});break}
 case'rcsv':{const c=sess().find(x=>x.k===RV.sk);if(!c)break;const bl=new Blob(['\uFEFF'+csv(grows(c))],{type:'text/csv'}),nmf='tenbo_'+c.d+'.csv';try{const f=new File([bl],nmf,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});break}}catch(_){}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=nmf;document.body.appendChild(a);a.click();a.remove();RV.msg='CSVを保存しました';recUI();break}
 }
